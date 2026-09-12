@@ -1,11 +1,8 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { exchangeRateFields } from './exchange-rate-fields.schema';
 
-// Moves to libs/shared with the Nx restructure, like userFields.
-export const exchangeRateFields = {
-  date: z.iso.date(),
-  rate: z.number().positive().max(1_000_000),
-};
+export { exchangeRateFields };
 
 export const createExchangeRateSchema = z.object({
   date: exchangeRateFields.date,
