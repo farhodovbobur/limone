@@ -7,7 +7,30 @@ import {
 } from 'typeorm';
 import { Seeder } from 'typeorm-extension';
 import { Color } from '../../catalog/entities/color.entity';
+import { ProductCategory } from '../../catalog/entities/product-category.entity';
 import { Size } from '../../catalog/entities/size.entity';
+
+const CATEGORIES: [name: string, ru: string, en: string][] = [
+  ["Ko'ylak", 'Платье', 'Dress'],
+  ['Bluzka', 'Блузка', 'Blouse'],
+  ['Rubashka', 'Рубашка', 'Shirt'],
+  ['Futbolka', 'Футболка', 'T-shirt'],
+  ['Sviter', 'Свитер', 'Sweater'],
+  ['Xudi', 'Худи', 'Hoodie'],
+  ['Shim', 'Брюки', 'Trousers'],
+  ['Jinsi shim', 'Джинсы', 'Jeans'],
+  ['Yubka', 'Юбка', 'Skirt'],
+  ['Kostyum', 'Костюм', 'Suit'],
+  ['Jaket', 'Жакет', 'Jacket'],
+  ['Kurtka', 'Куртка', 'Padded jacket'],
+  ['Palto', 'Пальто', 'Coat'],
+  ['Kombinezon', 'Комбинезон', 'Jumpsuit'],
+  ['Uy kiyimi', 'Домашняя одежда', 'Homewear'],
+  ['Ichki kiyim', 'Нижнее бельё', 'Underwear'],
+  ['Maktab formasi', 'Школьная форма', 'School uniform'],
+  ['Ish kiyimi', 'Спецодежда', 'Workwear'],
+  ['Aksessuar', 'Аксессуары', 'Accessories'],
+];
 
 const SIZES: [name: string, sortOrder: number][] = [
   ['XS', 10],
@@ -72,6 +95,16 @@ async function insertMissing<T extends ObjectLiteral & { name: string }>(
 
 export default class CreateCatalogReferenceSeeder implements Seeder {
   public async run(dataSource: DataSource): Promise<void> {
+    await insertMissing(
+      dataSource,
+      ProductCategory,
+      CATEGORIES.map(([name, ru, en]) => ({
+        name,
+        translations: { uz: name, ru, en },
+      })),
+      'category(ies)',
+    );
+
     await insertMissing(
       dataSource,
       Size,
