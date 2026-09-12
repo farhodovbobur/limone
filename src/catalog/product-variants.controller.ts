@@ -12,15 +12,17 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import type { AccessTokenPayload } from '../auth/auth.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../shared/decorators/current-user.decorator';
 import { Roles } from '../shared/decorators/roles.decorator';
 import { RolesGuard } from '../shared/guards/roles.guard';
 import { CATALOG_EDITORS, CATALOG_READERS } from './catalog.roles';
 import {
-  CreateProductVariantDto,
-  ProductVariantMatrixDto,
+  CreateProductVariantsDto,
   UpdateProductVariantDto,
 } from './dto/product-variant.dto';
+import { ProductBarcodesService } from './product-barcodes.service';
 import { ProductVariantsService } from './product-variants.service';
 
 @Controller('product-variants')
@@ -28,7 +30,10 @@ import { ProductVariantsService } from './product-variants.service';
 @Roles(...CATALOG_READERS)
 @ApiBearerAuth()
 export class ProductVariantsController {
-  constructor(private readonly service: ProductVariantsService) {}
+  constructor(
+    private readonly service: ProductVariantsService,
+    private readonly barcodes: ProductBarcodesService,
+  ) {}
 
   @Get()
   list(
@@ -42,11 +47,13 @@ export class ProductVariantsController {
     return this.service.list({ includeInactive, productId, sizeId, colorId });
   }
 
-  /** Above `:id`, or "matrix" reaches the id handler and 400s. */
-  @Post('matrix')
-  @Roles(...CATALOG_EDITORS)
-  createMatrix(@Body() dto: ProductVariantMatrixDto) {
-    return this.service.createMatrix(dto);
+  /**
+   * The scan entry point: 200 found · 404 unknown (learnable) · 400 mistyped.
+   * Above `:id`, like every literal route.
+   */
+  @Get('by-code')
+  findByCode(@Query('code') code?: unknown) {
+    return this.barcodes.resolve(code);
   }
 
   @Get(':id')
@@ -56,8 +63,11 @@ export class ProductVariantsController {
 
   @Post()
   @Roles(...CATALOG_EDITORS)
-  create(@Body() dto: CreateProductVariantDto) {
-    return this.service.create(dto);
+  create(
+    @Body() dto: CreateProductVariantsDto,
+    @CurrentUser() actor: AccessTokenPayload,
+  ) {
+    return this.service.create(dto, actor.sub);
   }
 
   @Patch(':id')

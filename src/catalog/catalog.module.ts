@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { PricingModule } from '../pricing/pricing.module';
 import { ColorsController } from './colors.controller';
 import { ColorsService } from './colors.service';
 import { BrandsController } from './brands.controller';
@@ -17,6 +18,7 @@ import { ProductBarcodesController } from './product-barcodes.controller';
 import { ProductBarcodesService } from './product-barcodes.service';
 import { ProductVariantsController } from './product-variants.controller';
 import { ProductVariantsService } from './product-variants.service';
+import { ProductProvisioningService } from './product-provisioning.service';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { SizesController } from './sizes.controller';
@@ -33,6 +35,7 @@ import { SizesService } from './sizes.service';
       ProductVariant,
       ProductBarcode,
     ]),
+    PricingModule,
   ],
   controllers: [
     ProductCategoriesController,
@@ -51,6 +54,7 @@ import { SizesService } from './sizes.service';
     ProductsService,
     ProductVariantsService,
     ProductBarcodesService,
+    ProductProvisioningService,
   ],
   exports: [
     ProductCategoriesService,

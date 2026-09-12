@@ -12,11 +12,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import type { AccessTokenPayload } from '../auth/auth.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../shared/decorators/current-user.decorator';
 import { Roles } from '../shared/decorators/roles.decorator';
 import { RolesGuard } from '../shared/guards/roles.guard';
 import { CATALOG_EDITORS, CATALOG_READERS } from './catalog.roles';
+import { CreateProductWithVariantsDto } from './dto/product-with-variants.dto';
 import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
+import { ProductProvisioningService } from './product-provisioning.service';
 import { ProductsService } from './products.service';
 
 @Controller('products')
@@ -24,7 +28,10 @@ import { ProductsService } from './products.service';
 @Roles(...CATALOG_READERS)
 @ApiBearerAuth()
 export class ProductsController {
-  constructor(private readonly service: ProductsService) {}
+  constructor(
+    private readonly service: ProductsService,
+    private readonly provisioning: ProductProvisioningService,
+  ) {}
 
   @Get()
   findAll(
@@ -47,6 +54,15 @@ export class ProductsController {
   @Roles(...CATALOG_EDITORS)
   create(@Body() dto: CreateProductDto) {
     return this.service.create(dto);
+  }
+
+  @Post('variants')
+  @Roles(...CATALOG_EDITORS)
+  createWithVariants(
+    @Body() dto: CreateProductWithVariantsDto,
+    @CurrentUser() actor: AccessTokenPayload,
+  ) {
+    return this.provisioning.provision(dto, actor);
   }
 
   @Patch(':id')

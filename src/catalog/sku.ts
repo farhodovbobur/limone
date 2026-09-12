@@ -17,6 +17,15 @@ export function slugify(value: string, max: number): string {
     .slice(0, max);
 }
 
+export function shortCode(value: string, max: number): string {
+  return value
+    .split(/[\s-]+/)
+    .map((word) => slugify(word, 3))
+    .filter(Boolean)
+    .join('')
+    .slice(0, max);
+}
+
 export interface SkuParts {
   /** `products.code` when set — otherwise the product's name is slugified. */
   productCode: string | null;
@@ -34,10 +43,10 @@ export function buildSku(parts: SkuParts): string {
   const tokens = [
     product,
     slugify(parts.sizeName, LIMITS.size),
-    slugify(parts.colorName, LIMITS.color),
+    shortCode(parts.colorName, LIMITS.color),
   ];
   if (parts.color2Name) {
-    tokens.push(slugify(parts.color2Name, LIMITS.color));
+    tokens.push(shortCode(parts.color2Name, LIMITS.color));
   }
   return tokens.filter(Boolean).join('-');
 }

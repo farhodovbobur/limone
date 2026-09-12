@@ -9,7 +9,10 @@ import { DEFAULT_LOCALE, Translations } from '../shared/i18n/locales';
 import { Brand } from './entities/brand.entity';
 import { ProductCategory } from './entities/product-category.entity';
 import { Product } from './entities/product.entity';
+import { ProductVariant } from './entities/product-variant.entity';
 import { rethrowAsConflict } from '../shared/db-errors';
+
+export type ProductListRow = Product & { variantCount: number };
 
 export interface ProductFilter {
   includeInactive?: boolean;
@@ -26,10 +29,11 @@ export class ProductsService {
     private readonly categories: Repository<ProductCategory>,
     @InjectRepository(Brand)
     private readonly brands: Repository<Brand>,
+    @InjectRepository(ProductVariant)
+    private readonly variants: Repository<ProductVariant>,
   ) {}
 
-  /** `category` and `brand` are joined because the list shows both names. */
-  findAll(filter: ProductFilter = {}): Promise<Product[]> {
+  async findAll(filter: ProductFilter = {}): Promise<ProductListRow[]> {
     const where: FindOptionsWhere<Product> = {};
     if (!filter.includeInactive) {
       where.isActive = true;
@@ -40,11 +44,30 @@ export class ProductsService {
     if (filter.brandId !== undefined) {
       where.brandId = filter.brandId;
     }
-    return this.repo.find({
+    const rows = await this.repo.find({
       where,
       relations: { category: true, brand: true },
       order: { name: 'ASC' },
     });
+    const counts = await this.variantCounts(rows.map((r) => r.id));
+    return rows.map((row) => ({
+      ...row,
+      variantCount: counts.get(row.id) ?? 0,
+    }));
+  }
+
+  private async variantCounts(ids: number[]): Promise<Map<number, number>> {
+    if (!ids.length) {
+      return new Map();
+    }
+    const rows = await this.variants
+      .createQueryBuilder('v')
+      .select('v.product_id', 'productId')
+      .addSelect('COUNT(*)::int', 'count')
+      .where('v.product_id IN (:...ids)', { ids })
+      .groupBy('v.product_id')
+      .getRawMany<{ productId: number; count: number }>();
+    return new Map(rows.map((r) => [r.productId, r.count]));
   }
 
   async findOne(id: number): Promise<Product> {
@@ -55,14 +78,22 @@ export class ProductsService {
     return row;
   }
 
-  async create(dto: DeepPartial<Product>): Promise<Product> {
-    const name = dto.name as string;
-    await this.assertNameFree(name);
+
+  async assertCreatable(dto: DeepPartial<Product>): Promise<void> {
+    await this.assertNameFree(dto.name as string);
     await this.assertCodeFree(dto.code);
     await this.requireCategory(dto.categoryId);
     await this.requireBrand(dto.brandId);
+  }
+
+  buildRow(dto: DeepPartial<Product>): Product {
+    return this.repo.create(this.defaultUz(dto, dto.name as string));
+  }
+
+  async create(dto: DeepPartial<Product>): Promise<Product> {
+    await this.assertCreatable(dto);
     try {
-      return await this.repo.save(this.repo.create(this.defaultUz(dto, name)));
+      return await this.repo.save(this.buildRow(dto));
     } catch (error) {
       rethrowAsConflict(error, 'Product name or code already in use');
     }
