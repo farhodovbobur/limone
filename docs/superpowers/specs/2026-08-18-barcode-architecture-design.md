@@ -248,16 +248,21 @@ does.
 ## 8. Sequence
 
 ```
-in flight   P2-2      products + variants — migration, e2e
- 1.         BARCODES  ← this spec
- 2.         brand
- 3.         P2-3      price list
- 4.         P2-4      warehouse ledger (+ stock on scan)
- 5.         goods receipt
- 6.         label printing
- 7.         Phase 5   orders, scan to sell
- 8.         Phase 6   storefront
+done        P2-2      products + variants — migration, e2e, screens
+done        BARCODES  ← this spec
+done        brand
+done        P2-3      price list — screens, markup + margin
+done        P2-4      warehouse ledger — screens, scan on every document form
+ next       goods receipt          ← the gap §7 names; needs its own brainstorm
+ then       label printing
+ then       Phase 5   orders, scan to sell
+ then       Phase 6   storefront
 ```
+
+*Updated 2026-08-30.* "Stock shown on scan" (§7) is **not** built: the scan box
+in the warehouse document forms resolves a code to a variant and adds a line, but
+does not display that variant's current balance. `GET /warehouse-balances/:variantId`
+exists for it and still has no caller.
 
 Barcodes come first among the new work for one concrete reason: **the internal code is generated when a variant is created.** No variants exist yet, so there is nothing to backfill. Deferring it means writing a migration, a backfill script and a verification pass that today costs nothing. Every screen built afterwards also gets a scan field from the start instead of a retrofit.
 
