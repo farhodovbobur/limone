@@ -35,6 +35,17 @@ export class WarehouseProductMovement {
   @Column({ type: 'int' })
   qty!: number;
 
+  @Index('UQ_movement_corrects', ['correctsMovementId'], {
+    unique: true,
+    where: '"corrects_movement_id" IS NOT NULL',
+  })
+  @Column({ name: 'corrects_movement_id', type: 'int', nullable: true })
+  correctsMovementId!: number | null;
+
+  @ManyToOne(() => WarehouseProductMovement, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'corrects_movement_id' })
+  corrects!: WarehouseProductMovement | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

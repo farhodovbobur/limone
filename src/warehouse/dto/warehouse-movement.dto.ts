@@ -16,7 +16,7 @@ const shelfLine = z.object({
 
 const countedLine = z.object({
   variantId: warehouseFields.id,
-  countedQty: z.number().int().min(0).max(1_000_000),
+  countedQty: warehouseFields.countedQty,
 })
   .strict();
 
@@ -41,7 +41,15 @@ export const createReversalSchema = z.object({
 })
   .strict();
 
+export const createAdjustmentSchema = z.object({
+  movementId: warehouseFields.id,
+  date: warehouseFields.date,
+  note: warehouseFields.note.nullish(),
+})
+  .strict();
+
 export class CreateOpeningDto extends createZodDto(createOpeningSchema) {}
 export class CreateIssueDto extends createZodDto(createIssueSchema) {}
 export class CreateCountDto extends createZodDto(createCountSchema) {}
 export class CreateReversalDto extends createZodDto(createReversalSchema) {}
+export class CreateAdjustmentDto extends createZodDto(createAdjustmentSchema) {}

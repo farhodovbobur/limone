@@ -9,19 +9,9 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import { DocumentType } from '../document-type.enum';
 
-export enum DocumentType {
-  /** "What was in the room on day one" — the only way stock exists before production. */
-  OPENING = 'OPENING',
-  ISSUE = 'ISSUE',
-  /**
-   * The correction a physical count produces: the shelf says one thing, the
-   * ledger another, and this is the row that reconciles them.
-   */
-  ADJUSTMENT = 'ADJUSTMENT',
-  /** The exact negation of another document — how a mistake is corrected (D3). */
-  REVERSAL = 'REVERSAL',
-}
+export { DocumentType };
 
 @Entity('warehouse_product_documents')
 export class WarehouseProductDocument {

@@ -8,6 +8,7 @@ const offset = z.coerce.number().int().min(0).max(1_000_000).optional();
 export const balanceQuerySchema = z.object({
   productId: warehouseFields.id.optional(),
   variantId: warehouseFields.id.optional(),
+  inStock: z.stringbool().optional(),
   limit,
   offset,
 })

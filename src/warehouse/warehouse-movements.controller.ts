@@ -6,6 +6,7 @@ import { CurrentUser } from '../shared/decorators/current-user.decorator';
 import { Roles } from '../shared/decorators/roles.decorator';
 import { RolesGuard } from '../shared/guards/roles.guard';
 import {
+  CreateAdjustmentDto,
   CreateCountDto,
   CreateIssueDto,
   CreateOpeningDto,
@@ -46,6 +47,15 @@ export class WarehouseMovementsController {
   @Roles(...WAREHOUSE_EDITORS)
   count(@Body() dto: CreateCountDto, @CurrentUser() actor: AccessTokenPayload) {
     return this.service.count(dto, actor.sub);
+  }
+
+  @Post('adjustment')
+  @Roles(...WAREHOUSE_EDITORS)
+  adjustment(
+    @Body() dto: CreateAdjustmentDto,
+    @CurrentUser() actor: AccessTokenPayload,
+  ) {
+    return this.service.correct(dto, actor.sub);
   }
 
   @Post('reversal')

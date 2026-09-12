@@ -23,6 +23,7 @@ const NUMBER_PREFIX: Record<DocumentType, string> = {
 export interface MovementLine {
   variantId: number;
   qty: number;
+  correctsMovementId?: number | null;
 }
 
 export interface PostInput {
@@ -156,6 +157,7 @@ export class WarehouseLedgerService {
         documentId: document.id,
         variantId: line.variantId,
         qty: line.qty,
+        correctsMovementId: line.correctsMovementId ?? null,
       });
     });
 

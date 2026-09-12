@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { rethrowAsConflict } from '../shared/db-errors';
 import { ProductVariant } from '../catalog/entities/product-variant.entity';
 import { WarehouseProductBalance } from './entities/warehouse-product-balance.entity';
@@ -34,6 +34,7 @@ export interface HistoryFilter {
 export interface BalanceFilter {
   productId?: number;
   variantId?: number;
+  inStock?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -174,6 +175,17 @@ export class WarehouseProductService {
       order: { id: 'ASC' },
     });
 
+    if (
+      original.length &&
+      (await this.movements.existsBy({
+        correctsMovementId: In(original.map((m) => m.id)),
+      }))
+    ) {
+      throw new ConflictException(
+        `Document ${document.number} has lines that were corrected on their own — reverse those, not the document`,
+      );
+    }
+
     try {
       return await this.ledger.post(
         {
@@ -190,6 +202,57 @@ export class WarehouseProductService {
         error,
         `Document ${document.number} has already been reversed`,
       );
+    }
+  }
+
+  async correct(
+    dto: { movementId: number; date: string; note?: string | null },
+    createdBy: number,
+  ): Promise<PostedDocument> {
+    const movement = await this.movements.findOne({
+      where: { id: dto.movementId },
+      relations: { document: true },
+    });
+    if (!movement) {
+      throw new NotFoundException(`Movement ${dto.movementId} not found`);
+    }
+    if (movement.correctsMovementId !== null) {
+      throw new ConflictException('A correction cannot itself be corrected');
+    }
+    if (movement.document.type === DocumentType.REVERSAL) {
+      throw new ConflictException(
+        'A reversal line cannot be corrected — it is already a cancellation',
+      );
+    }
+    if (
+      await this.documents.existsBy({ reversesDocumentId: movement.documentId })
+    ) {
+      throw new ConflictException(
+        `Document ${movement.document.number} has already been reversed`,
+      );
+    }
+    if (await this.movements.existsBy({ correctsMovementId: movement.id })) {
+      throw new ConflictException('This line has already been corrected');
+    }
+
+    try {
+      return await this.ledger.post(
+        {
+          type: DocumentType.ADJUSTMENT,
+          date: dto.date,
+          note: dto.note ?? `Correction of ${movement.document.number}`,
+          lines: [
+            {
+              variantId: movement.variantId,
+              qty: -movement.qty,
+              correctsMovementId: movement.id,
+            },
+          ],
+        },
+        createdBy,
+      );
+    } catch (error) {
+      rethrowAsConflict(error, 'This line has already been corrected');
     }
   }
 
@@ -232,6 +295,9 @@ export class WarehouseProductService {
     }
     if (filter.variantId !== undefined) {
       qb.andWhere('b.variant_id = :variantId', { variantId: filter.variantId });
+    }
+    if (filter.inStock) {
+      qb.andWhere('b.qty <> 0');
     }
 
     const [rows, total] = await qb
