@@ -1,13 +1,9 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { Currency } from '../../shared/enums/currency.enum';
+import { productPriceFields } from './product-price-fields.schema';
 
-export const productPriceFields = {
-  id: z.number().int().positive(),
-  date: z.iso.date(),
-  money: z.number().positive().max(999_999_999_999.99),
-  note: z.string().trim().max(500),
-};
+export { productPriceFields };
 
 export const createProductPriceSchema = z.object({
   variantId: productPriceFields.id,

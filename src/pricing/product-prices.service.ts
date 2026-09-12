@@ -58,35 +58,39 @@ export class ProductPricesService {
     });
   }
 
+  buildRow(
+    input: CreatePriceInput,
+    rate: string | null,
+    createdBy: number,
+  ): ProductPrice {
+    const price = round2(input.price);
+    const cost = round2(input.cost);
+    const markup = computeMarkup(price, cost);
+
+    return this.repo.create({
+      variantId: input.variantId,
+      date: input.date,
+      currency: input.currency,
+      price: price.toFixed(2),
+      rate,
+      cost: cost.toFixed(2),
+      markupFixed: markup.fixed === null ? null : markup.fixed.toFixed(2),
+      markupPercent: markup.percent === null ? null : markup.percent.toFixed(2),
+      note: input.note ?? null,
+      createdBy,
+    });
+  }
+
   async create(
     dto: CreatePriceInput,
     createdBy: number,
   ): Promise<ProductPrice> {
-    const date = dto.date;
     await this.requireVariant(dto.variantId);
-
-    const price = round2(dto.price);
-    const cost = round2(dto.cost);
-    const markup = computeMarkup(price, cost);
-
-    return this.repo.save(
-      this.repo.create({
-        variantId: dto.variantId,
-        date,
-        currency: dto.currency,
-        price: price.toFixed(2),
-        rate: await this.rateOn(date),
-        cost: cost.toFixed(2),
-        markupFixed: markup.fixed === null ? null : markup.fixed.toFixed(2),
-        markupPercent:
-          markup.percent === null ? null : markup.percent.toFixed(2),
-        note: dto.note ?? null,
-        createdBy,
-      }),
-    );
+    const rate = await this.rateOn(dto.date);
+    return this.repo.save(this.buildRow(dto, rate, createdBy));
   }
 
-  private async rateOn(date: string): Promise<string | null> {
+  async rateOn(date: string): Promise<string | null> {
     try {
       return (await this.rates.findEffective(date)).rate;
     } catch (error) {
