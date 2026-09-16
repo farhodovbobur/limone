@@ -3,6 +3,7 @@ import eslint from '@eslint/js';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import noComments from './eslint-rules/no-comments.mjs';
 
 export default tseslint.config(
   {
@@ -25,7 +26,9 @@ export default tseslint.config(
     },
   },
   {
+    plugins: { local: noComments },
     rules: {
+      'local/no-comments': 'error',
       '@typescript-eslint/no-deprecated': 'error',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
