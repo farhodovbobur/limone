@@ -1,24 +1,58 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { APP, seedSession, signIn } from './lib/session.mjs';
+import { APP, seedSession, settleMotion, signIn } from './lib/session.mjs';
 
 const OUT = process.env.SHOT_OUT ?? 'shots';
 
-/** Named so a diff says "users at phone width", not "shot-3". */
 const WIDTHS = [
   { name: 'phone', width: 375, height: 812 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'desktop', width: 1280, height: 800 },
 ];
 
-const ROUTES = ['/', '/profile', '/users'];
+function routesFromRouter() {
+  const source = readFileSync(
+    new URL('../src/app/router.tsx', import.meta.url),
+    'utf8',
+  );
 
-/** Below this the shell is a drawer, so those widths get an extra open shot. */
+  const paths = source
+    .split('<Route')
+    .filter((block) => !block.includes('<Navigate'))
+    .flatMap((block) => [...block.matchAll(/path="([^"]+)"/g)].map((m) => m[1]))
+    .filter((path) => path !== '/login' && !path.includes(':') && path !== '/*')
+    .map((path) => (path.startsWith('/') ? path : `/${path}`));
+
+  return [...new Set(['/', ...paths])];
+}
+
+const ROUTES = routesFromRouter();
+
 const DESKTOP_MIN = 1024;
 
-const slug = (route) => (route === '/' ? 'home' : route.replaceAll('/', ''));
+const MAX_SHOT_HEIGHT = 4000;
+
+async function shootPage(page, file) {
+  const { width, height } = page.viewportSize();
+  const full = await page.evaluate(() => document.documentElement.scrollHeight);
+  const tall = Math.min(full, MAX_SHOT_HEIGHT);
+
+  if (tall > height) {
+    await page.setViewportSize({ width, height: tall });
+    await settleMotion(page);
+  }
+  await page.screenshot({ path: file });
+  if (tall > height) {
+    await page.setViewportSize({ width, height });
+    await settleMotion(page);
+  }
+}
+
+const slug = (route) =>
+  route === '/' ? 'home' : route.replace(/^\//, '').replaceAll('/', '-');
 
 async function main() {
   const auth = await signIn('shots');
@@ -41,15 +75,16 @@ async function main() {
 
       for (const route of ROUTES) {
         await page.goto(`${APP}${route}`, { waitUntil: 'networkidle' });
+        await settleMotion(page);
         const file = join(OUT, `${slug(route)}-${name}.png`);
-        await page.screenshot({ path: file, fullPage: true });
+        await shootPage(page, file);
         written.push(file);
       }
 
       if (width < DESKTOP_MIN) {
         await page.goto(`${APP}/`, { waitUntil: 'networkidle' });
         await page.locator('#app-nav-toggle').click();
-        await page.waitForTimeout(400);
+        await settleMotion(page);
         const file = join(OUT, `drawer-${name}.png`);
         await page.screenshot({ path: file });
         written.push(file);
