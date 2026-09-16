@@ -460,9 +460,12 @@ next:
   number confirms it instead of counting. The form as built hides it. One of the
   two entries has to give — *owner decision pending*.
 - **Screen 6 (variant card) is half-built.** The balances list links through to
-  `/warehouse-movements?variantId=`, but nothing calls
-  `/warehouse-balances/:variantId`; that endpoint currently has no caller
-  anywhere. Either the card gets built or the endpoint is retired.
+  `/warehouse-movements?variantId=`, but no card shows a single variant's stock.
+  `/warehouse-balances/:variantId` is no longer idle: since 2026-09-14 the issue
+  form reads each line's shelf quantity from it — the one page of the balances
+  list it used before held 200 rows, and a variant past them read as an empty
+  shelf. Retiring the endpoint is therefore off the table; the card is still
+  unbuilt.
 - **The price list reads every active variant in one request** and searches in
   the browser. Correct today; past a few hundred variants it needs the
   `limit`/`offset` the warehouse endpoints already have.

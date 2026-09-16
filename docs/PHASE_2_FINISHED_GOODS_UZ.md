@@ -388,7 +388,7 @@ Harakatlar uchun na yangilash, na o'chirish endpointi bor (D3), narxlar uchun ha
 O'n bitta ekran ham qurilgan (1-ekran variantlar sonini ham olib yuradi, 4-ekran esa ustama va marjani yonma-yon, belgilangan holda ko'rsatadi). Uch narsa hamon **ochiq**, va ularning hech birini keyingi kod yozuvchi hal qilmasligi kerak:
 
 - **9-ekran §11 #14 ga zid.** Bu ro'yxat sanoq formasidan har bir variantning joriy qoldig'ini ko'rsatishni so'raydi; #14 esa kutilgan sonni ko'ra oladigan sanovchi sanash o'rniga uni tasdiqlaydi deb qarshi chiqadi. Qurilgan forma uni yashiradi. Ikkalasidan biri yon berishi kerak — *egasining qarori kutilmoqda*.
-- **6-ekran (variant kartochkasi) yarim qurilgan.** Qoldiqlar ro'yxati `/warehouse-movements?variantId=` ga o'tkazadi, lekin `/warehouse-balances/:variantId` ni hech narsa chaqirmaydi; o'sha endpointning hozir hech qayerda chaqiruvchisi yo'q. Yo kartochka quriladi, yo endpoint iste'foga chiqariladi.
+- **6-ekran (variant kartochkasi) yarim qurilgan.** Qoldiqlar ro'yxati `/warehouse-movements?variantId=` ga o'tkazadi, lekin bitta variantning qoldig'ini ko'rsatadigan kartochka yo'q. `/warehouse-balances/:variantId` endi bo'sh turmaydi: 2026-09-14 dan beri chiqim formasi har bir qatorning javondagi miqdorini shundan o'qiydi — avval ishlatilgan qoldiqlar ro'yxatining bitta sahifasi 200 qatorni sig'dirardi va undan keyingi variant bo'sh javon bo'lib ko'rinardi. Shuning uchun endpointni iste'foga chiqarish varianti yo'q; kartochka hali qurilmagan.
 - **Narxlar ro'yxati har bir faol variantni bitta so'rovda o'qiydi** va brauzerda qidiradi. Bugun to'g'ri; bir necha yuz variantdan keyin unga ombor endpointlarida allaqachon bor `limit`/`offset` kerak bo'ladi.
 
 ---
