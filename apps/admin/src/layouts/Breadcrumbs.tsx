@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from 'react-router';
 import { Icons } from '../shared/icons';
 import { findActiveNav } from './nav';
 
+const NAMED_ACTIONS = ['create', 'edit', 'opening', 'issue', 'count'];
+
 interface Crumb {
   labelKey: string;
   path?: string;
@@ -14,16 +16,13 @@ function crumbsFor(pathname: string): Crumb[] {
   if (pathname.startsWith('/profile')) return [{ labelKey: 'shell.profile' }];
   const active = findActiveNav(pathname);
   if (!active) return [];
-  // Sub-path after the module root decides the action crumb:
-  // '' → List, '/create' → Create, '/:id/edit' → Edit, '/:id' → View.
   const rest = pathname.slice(active.path.length).replace(/\/$/, '');
-  const action = rest.endsWith('/create')
-    ? 'create'
-    : rest.endsWith('/edit')
-      ? 'edit'
-      : rest
-        ? 'view'
-        : 'list';
+  const last = rest.split('/').pop() ?? '';
+  const action = NAMED_ACTIONS.includes(last)
+    ? last
+    : rest
+      ? 'view'
+      : 'list';
   return [
     { labelKey: `nav.${active.key}`, path: active.path },
     { labelKey: `crumb.${action}` },

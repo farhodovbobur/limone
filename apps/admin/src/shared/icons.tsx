@@ -2,16 +2,20 @@ import type { Icon as PhosphorIcon, IconWeight } from '@phosphor-icons/react';
 import {
   ArrowClockwiseIcon,
   ArrowLeftIcon,
+  ArrowsLeftRightIcon,
   BellIcon,
   CaretRightIcon,
   CaretUpDownIcon,
   ChartBarIcon,
   CheckCircleIcon,
+  CheckIcon,
   CircleIcon,
+  CurrencyCircleDollarIcon,
   DesktopIcon,
   DeviceMobileIcon,
   DevicesIcon,
   FactoryIcon,
+  FolderSimpleIcon,
   GlobeIcon,
   KeyIcon,
   LaptopIcon,
@@ -21,15 +25,21 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   PowerIcon,
+  RulerIcon,
   ShieldCheckIcon,
   ShoppingCartIcon,
   SignOutIcon,
   SquaresFourIcon,
   StackIcon,
+  SwatchesIcon,
+  TShirtIcon,
+  TagIcon,
   TrayIcon,
   UserIcon,
   UsersIcon,
+  WarehouseIcon,
   WarningIcon,
+  XIcon,
 } from '@phosphor-icons/react';
 import type { ComponentType, SVGProps } from 'react';
 import type { ModuleKey } from './access';
@@ -38,7 +48,6 @@ export interface IconProps {
   size?: number;
   className?: string;
   weight?: IconWeight;
-  /** Decorative icons (separators, ornaments) are hidden from AT. */
   'aria-hidden'?: boolean;
 }
 
@@ -104,15 +113,21 @@ const NAV_MARK = [
 ].join('');
 
 export const Icons = {
-  // Modules
   dashboard: ph(SquaresFourIcon),
   materials: ph(StackIcon),
-  goods: ph(PackageIcon),
+  catalog: ph(PackageIcon),
+  prices: ph(CurrencyCircleDollarIcon),
+  warehouse: ph(WarehouseIcon),
+  rates: ph(ArrowsLeftRightIcon),
   production: ph(FactoryIcon),
   users: ph(UsersIcon),
   orders: ph(ShoppingCartIcon),
   reports: ph(ChartBarIcon),
-  // Shell
+  products: ph(TShirtIcon),
+  categories: ph(FolderSimpleIcon),
+  brands: ph(TagIcon),
+  sizes: ph(RulerIcon),
+  colors: ph(SwatchesIcon),
   arrowLeft: ph(ArrowLeftIcon),
   lock: ph(LockIcon),
   bell: ph(BellIcon),
@@ -122,7 +137,6 @@ export const Icons = {
   logout: ph(SignOutIcon),
   user: ph(UserIcon),
   globe: ph(GlobeIcon),
-  // Profile & sessions
   checkCircle: ph(CheckCircleIcon),
   circle: ph(CircleIcon),
   shieldCheck: ph(ShieldCheckIcon),
@@ -131,7 +145,6 @@ export const Icons = {
   laptop: ph(LaptopIcon),
   desktop: ph(DesktopIcon),
   mobile: ph(DeviceMobileIcon),
-  // Actions & states
   search: ph(MagnifyingGlassIcon),
   plus: ph(PlusIcon),
   edit: ph(PencilSimpleIcon),
@@ -139,13 +152,17 @@ export const Icons = {
   retry: ph(ArrowClockwiseIcon),
   warning: ph(WarningIcon),
   inbox: ph(TrayIcon),
+  close: ph(XIcon),
+  check: ph(CheckIcon),
 } satisfies Record<string, AppIcon>;
 
-// Completeness check: every module in the access map has an icon.
 export const MODULE_ICONS: Record<ModuleKey, AppIcon> = {
   dashboard: Icons.dashboard,
   materials: Icons.materials,
-  goods: Icons.goods,
+  catalog: Icons.catalog,
+  prices: Icons.prices,
+  warehouse: Icons.warehouse,
+  rates: Icons.rates,
   production: Icons.production,
   users: Icons.users,
   orders: Icons.orders,

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 const VARIANTS = {
-  role: 'bg-olive-100 text-olive-800',
-  success: 'bg-success-fill text-success',
-  neutral: 'bg-[#EDF0F3] text-ink-secondary',
+  role: 'bg-olive-100 text-olive-800 border-olive-800/25',
+  success: 'bg-success-fill text-success border-success/30',
+  neutral: 'bg-[#EDF0F3] text-ink-secondary border-ink-tertiary/40',
 } as const;
 
 const HOLES = {
@@ -21,7 +21,7 @@ export function Hangtag({
 }) {
   return (
     <span
-      className={`inline-flex h-6 items-center gap-1.5 rounded-[3px_6px_6px_3px] pr-2.5 pl-2 text-xs font-medium whitespace-nowrap ${VARIANTS[variant]}`}
+      className={`inline-flex h-6 items-center gap-1.5 rounded-[3px_6px_6px_3px] border pr-2.5 pl-2 text-xs font-medium whitespace-nowrap ${VARIANTS[variant]}`}
     >
       <span
         aria-hidden

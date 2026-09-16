@@ -3,16 +3,16 @@ import { PASSWORD_MIN } from '../../../shared/password';
 import { PHONE_PATTERN } from '../../../shared/phone';
 
 const baseUserSchema = z.object({
-  firstName: z.string().trim().min(1, 'drawer.vRequired').max(100),
+  firstName: z.string().trim().min(1, 'form.vRequired').max(100),
   lastName: z.string().trim().max(100),
-  username: z.string().trim().min(3, 'drawer.vUserShort').max(50),
-  role: z.string().min(1, 'drawer.vRequired'),
+  username: z.string().trim().min(3, 'users.drawer.vUserShort').max(50),
+  role: z.string().min(1, 'form.vRequired'),
   phone: z
     .string()
     .trim()
-    .regex(PHONE_PATTERN, 'drawer.vPhone')
+    .regex(PHONE_PATTERN, 'account.vPhone')
     .or(z.literal('')),
-  email: z.email('drawer.vEmail').max(150).or(z.literal('')),
+  email: z.email('account.vEmail').max(150).or(z.literal('')),
   password: z.string(),
   isActive: z.boolean(),
 });
@@ -28,7 +28,7 @@ export function buildUserFormSchema(
       ctx.addIssue({
         code: 'custom',
         path: ['username'],
-        message: 'drawer.vUserTaken',
+        message: 'users.drawer.vUserTaken',
       });
     }
     if (!isEdit) {
@@ -36,13 +36,13 @@ export function buildUserFormSchema(
         ctx.addIssue({
           code: 'custom',
           path: ['password'],
-          message: 'drawer.vRequired',
+          message: 'form.vRequired',
         });
       } else if (v.password.length < PASSWORD_MIN) {
         ctx.addIssue({
           code: 'custom',
           path: ['password'],
-          message: 'drawer.vPwShort',
+          message: 'account.vPwShort',
         });
       }
     }

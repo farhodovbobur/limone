@@ -7,7 +7,6 @@ const hasLetterAndDigit = (pw: string) => /[a-zA-Z]/.test(pw) && /\d/.test(pw);
 const hasSpecial = (pw: string) => /[^a-zA-Z0-9]/.test(pw);
 const isLong = (pw: string) => pw.length >= 12;
 
-/** i18n key under `password.*`, and whether the password satisfies it. */
 export interface PasswordRule {
   key: 'req6' | 'reqMix' | 'reqSpecial';
   met: boolean;

@@ -3,7 +3,6 @@ import { env } from '../../config/env';
 import { useAuthStore } from '../../features/auth/store/authStore';
 import { clearActivity } from './activity';
 
-/** Drives the message shown on the login screen. */
 export type EndReason = 'expired' | 'idle';
 
 export async function endSession(reason: EndReason): Promise<void> {

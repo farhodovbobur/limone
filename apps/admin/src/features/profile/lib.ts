@@ -63,7 +63,6 @@ export function deviceInfo(ua: string | null): {
   return { label, Icon };
 }
 
-// RFC1918/loopback ranges — for these "location" is just the local network.
 export function isPrivateIp(ip: string | null): boolean {
   if (!ip) return false;
   const v4 = ip.replace(/^::ffff:/, '');
@@ -73,7 +72,6 @@ export function isPrivateIp(ip: string | null): boolean {
   );
 }
 
-// Chromium's ICU has no Uzbek month names (renders "M07") — own list.
 const UZ_MONTHS = [
   'yanvar',
   'fevral',
@@ -100,7 +98,6 @@ export function memberSince(iso: string, lang: string): string {
   }).format(d);
 }
 
-// "bugun 14:02" / "kecha 09:41" / "3-avg 09:41" — t() supplies the words.
 export function sessionTime(
   iso: string,
   lang: string,

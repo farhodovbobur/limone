@@ -27,7 +27,6 @@
   --color-line: #e6e6dd;
   --color-line-strong: #cfcfc2;
 
-  /* Tailwind default -600 stops, -100 fills (mirrors tokens.ts) */
   --color-success: #16a34a;
   --color-success-fill: #dcfce7;
   --color-warning: #d97706;
@@ -44,7 +43,6 @@
   --shadow-sm: 0 1px 2px rgba(44, 46, 34, 0.06);
   --shadow-md: 0 2px 8px rgba(44, 46, 34, 0.08);
   --shadow-lg: 0 8px 24px rgba(44, 46, 34, 0.1);
-  /* Directional shadows for the fixed shell chrome over the content area. */
   --shadow-sidebar: 4px 0 16px rgba(44, 46, 34, 0.05);
   --shadow-topbar: 0 4px 16px rgba(44, 46, 34, 0.05);
   --shadow-drawer: 8px 0 32px rgba(44, 46, 34, 0.2);
@@ -86,6 +84,67 @@ body {
 .ant-table-thead > tr > th {
   font-size: 12px;
   letter-spacing: 0.05em;
+}
+
+@layer components {
+  .ant-steps-item-finish .ant-steps-item-icon,
+  .ant-steps-item-process .ant-steps-item-icon {
+    background: var(--color-olive-600);
+    border-color: var(--color-olive-600);
+  }
+
+  .ant-steps-item-finish .ant-steps-item-icon,
+  .ant-steps-item-process .ant-steps-item-icon,
+  .ant-steps-item-finish .ant-steps-item-icon > *,
+  .ant-steps-item-process .ant-steps-item-icon > * {
+    color: #fff;
+  }
+
+  .ant-steps-item-wait .ant-steps-item-icon {
+    background: var(--color-olive-50);
+    border-color: var(--color-olive-200);
+  }
+
+  .ant-steps-item-wait .ant-steps-item-icon,
+  .ant-steps-item-wait .ant-steps-item-icon > * {
+    color: var(--color-olive-800);
+  }
+
+  .ant-form-item-label > label {
+    font-weight: 500;
+  }
+
+  .ant-input-number-input {
+    text-align: right;
+  }
+
+  .ant-input-number:not(.ant-input-number-without-controls):not(
+      :has(> .ant-input-number-suffix)
+    ):hover
+    > .ant-input-number-input {
+    padding-inline-end: var(--ant-input-number-handle-width, 22px);
+  }
+
+  .pager-3col {
+    justify-content: flex-start;
+  }
+
+  .pager-3col > .ant-pagination-total-text {
+    order: 0;
+  }
+
+  .pager-3col > .ant-pagination-options {
+    order: 1;
+    margin-inline: auto;
+  }
+
+  .pager-3col > .ant-pagination-prev,
+  .pager-3col > .ant-pagination-item,
+  .pager-3col > .ant-pagination-jump-prev,
+  .pager-3col > .ant-pagination-jump-next,
+  .pager-3col > .ant-pagination-next {
+    order: 2;
+  }
 }
 
 .u-focus:focus-visible {

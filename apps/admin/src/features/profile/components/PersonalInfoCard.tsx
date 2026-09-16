@@ -56,7 +56,7 @@ export function PersonalInfoCard({ user }: { user: ProfileUser }) {
     onError: (err) => {
       const conflict =
         err instanceof AxiosError && err.response?.status === 409;
-      message.error(t(conflict ? 'drawer.conflict' : 'users.errBody'));
+      message.error(t(conflict ? 'account.conflict' : 'users.errBody'));
     },
   });
 
@@ -66,14 +66,13 @@ export function PersonalInfoCard({ user }: { user: ProfileUser }) {
   };
 
   const rows = [
-    { label: t('drawer.firstName'), value: user.firstName },
-    { label: t('drawer.lastName'), value: user.lastName },
-    { label: t('drawer.phone'), value: user.phone },
-    { label: t('drawer.email'), value: user.email },
+    { label: t('account.firstName'), value: user.firstName },
+    { label: t('account.lastName'), value: user.lastName },
+    { label: t('account.phone'), value: user.phone },
+    { label: t('account.email'), value: user.email },
   ];
 
   return (
-    // Same grid as PasswordCard, so both tabs' cards share one width.
     <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr]">
       <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
         <div className="flex items-center gap-2.5 border-b border-line/60 px-5 py-3.5">
@@ -134,10 +133,10 @@ export function PersonalInfoCard({ user }: { user: ProfileUser }) {
           >
             {(
               [
-                { name: 'firstName', label: t('drawer.firstName'), req: true },
-                { name: 'lastName', label: t('drawer.lastName'), req: false },
-                { name: 'phone', label: t('drawer.phone'), req: false },
-                { name: 'email', label: t('drawer.email'), req: false },
+                { name: 'firstName', label: t('account.firstName'), req: true },
+                { name: 'lastName', label: t('account.lastName'), req: false },
+                { name: 'phone', label: t('account.phone'), req: false },
+                { name: 'email', label: t('account.email'), req: false },
               ] as const
             ).map((f) => (
               <Controller
@@ -195,9 +194,9 @@ export function PersonalInfoCard({ user }: { user: ProfileUser }) {
             </div>
 
             <div className="mt-1 flex justify-end gap-2 border-t border-line/60 pt-3.5">
-              <Button onClick={cancel}>{t('drawer.cancel')}</Button>
+              <Button onClick={cancel}>{t('form.cancel')}</Button>
               <Button type="primary" htmlType="submit" loading={save.isPending}>
-                {t('drawer.save')}
+                {t('form.save')}
               </Button>
             </div>
           </form>

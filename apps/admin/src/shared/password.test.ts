@@ -40,28 +40,23 @@ describe('passwordStrength', () => {
   });
 
   it('rates letters-only at the minimum weak — and weak is still saveable', () => {
-    // The contract: the meter may say "weak" while the schema (PASSWORD_MIN,
-    // matching the API) still lets the form submit.
     expect(passwordStrength('abcdefgh')).toBe(1);
     expect(met('abcdefgh')).toContain('req6');
   });
 
   it('climbs as rules are satisfied', () => {
-    expect(passwordStrength('abcdefg1')).toBe(2); // 8 chars + mix
-    expect(passwordStrength('abcdefghijk1')).toBe(3); // + 12 chars
-    expect(passwordStrength('abcdefghijk1!')).toBe(4); // + special
+    expect(passwordStrength('abcdefg1')).toBe(2);
+    expect(passwordStrength('abcdefghijk1')).toBe(3);
+    expect(passwordStrength('abcdefghijk1!')).toBe(4);
   });
 
   it('rewards a long passphrase over a short cryptic one', () => {
-    // Length is what actually resists guessing, so this ordering is deliberate.
     expect(passwordStrength('correcthorsebatterystaple')).toBeGreaterThan(
       passwordStrength('a1!bc'),
     );
   });
 
   it('keeps anything below the length rule at the weakest reading', () => {
-    // The bug this locks out: mix and special used to score independently of
-    // length, so three characters could read 2 of 4.
     for (const short of ['a', 'a1', 'a1!', 'Ab1!']) {
       expect(short.length).toBeLessThan(PASSWORD_MIN);
       expect(passwordStrength(short)).toBe(1);

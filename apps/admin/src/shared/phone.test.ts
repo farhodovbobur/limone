@@ -61,9 +61,6 @@ describe('PHONE_PATTERN', () => {
     expect(PHONE_PATTERN.test('+')).toBe(false);
   });
 
-  // The rule is E.164, not a local one: 7 is the shortest international
-  // number that exists (4-digit subscriber + 3-digit country code) and 15 is
-  // the ITU maximum. Every country's own spacing style is stripped first.
   it.each([
     ['Uzbekistan', '+998 90 111 22 33'],
     ['USA', '+1 (415) 555-2671'],

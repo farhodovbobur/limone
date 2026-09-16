@@ -37,7 +37,9 @@ export function UsersPage() {
         }),
       );
     },
-    onError: () => message.error(t('users.errBody')),
+    onError: () => {
+      message.error(t('users.errBody'));
+    },
   });
 
   const filtered = useMemo(() => {
@@ -235,7 +237,6 @@ export function UsersPage() {
             pagination={{
               pageSize: 8,
               hideOnSinglePage: false,
-              showSizeChanger: false,
               showTotal: (total, range) =>
                 t('users.showing', { from: range[0], to: range[1], total }),
             }}

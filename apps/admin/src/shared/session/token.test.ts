@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accessTokenLifetime } from './token';
 
-// Builds the base64url payload segment the way a JWT actually carries it:
-// '+' and '/' swapped out, padding stripped.
 function tokenWith(payload: unknown): string {
   const json = JSON.stringify(payload);
   const bytes = new TextEncoder().encode(json);
@@ -23,9 +21,6 @@ describe('accessTokenLifetime', () => {
   });
 
   it('ignores the local clock entirely', () => {
-    // The whole point: a browser hours out of step with the API must still
-    // read a 15-minute token as 15 minutes. Both claims come from one clock,
-    // so their difference cannot be distorted by ours.
     const iat = Math.floor(Date.now() / 1000) - 60 * 60 * 6;
     expect(accessTokenLifetime(tokenWith({ iat, exp: iat + 900 }))).toBe(
       900_000,
@@ -33,7 +28,6 @@ describe('accessTokenLifetime', () => {
   });
 
   it('survives a non-ASCII payload', () => {
-    // atob alone would mangle these bytes; the decoder path must handle them.
     const iat = 1_800_000_000;
     const token = tokenWith({
       username: "Дилноза O'ktamova — 好",

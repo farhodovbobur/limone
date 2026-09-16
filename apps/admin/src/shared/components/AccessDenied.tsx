@@ -7,7 +7,10 @@ export function AccessDenied() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <div className="flex h-full min-h-105 flex-col items-center justify-center gap-2 text-center">
+    <div
+      data-screen="denied"
+      className="flex h-full min-h-105 flex-col items-center justify-center gap-2 text-center"
+    >
       <span className="mb-3 inline-flex h-16 w-16 items-center justify-center rounded-[18px] border border-cream-200 bg-cream-100 text-olive-600">
         <Icons.lock size={30} />
       </span>

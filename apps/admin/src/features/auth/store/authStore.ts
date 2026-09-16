@@ -33,8 +33,6 @@ interface AuthState {
   clearSession: () => void;
 }
 
-// persist → localStorage: the session survives tab/browser close
-// (FRONTEND_ARCHITECTURE §5); the 2h idle rule still logs out via refresh failure.
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({

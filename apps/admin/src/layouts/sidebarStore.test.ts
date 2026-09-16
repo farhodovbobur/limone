@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Vitest runs on Node: no localStorage, no window. Both are stubbed rather
-// than pulling in jsdom, matching the approach in shared/session/activity.test.
 const stored = new Map<string, string>();
 const storage = {
   getItem: (k: string) => stored.get(k) ?? null,
@@ -16,10 +14,6 @@ const storage = {
 
 vi.stubGlobal('localStorage', storage);
 
-/**
- * Re-imports the store with `matchMedia` reporting the given mode. The merge
- * runs once at module load, so every case needs a fresh module registry.
- */
 async function loadStore(mode: 'desktop' | 'narrow') {
   vi.resetModules();
   vi.stubGlobal('window', {
@@ -67,9 +61,6 @@ describe('sidebarStore', () => {
   });
 
   describe('below the breakpoint the panel always starts closed', () => {
-    // The regression this guards: the same bit means "rail visible" on desktop
-    // and "drawer covering the page" on a phone. Restoring it there would land
-    // a workshop phone on a screen full of navigation instead of the page.
     it('ignores a stored open rail', async () => {
       persist(false);
       const store = await loadStore('narrow');
@@ -101,10 +92,6 @@ describe('sidebarStore', () => {
   });
 
   describe('the desktop preference survives narrow use', () => {
-    // Found live: with one bit doing both jobs, every drawer close wrote
-    // "collapsed" to storage, so a single phone-width visit left the desktop
-    // rail shut for good. `railPreference` is what is persisted, and only a
-    // toggle made in rail mode may write it.
     it('a toggle in rail mode is remembered', async () => {
       const store = await loadStore('desktop');
       store.getState().toggle();
@@ -122,8 +109,8 @@ describe('sidebarStore', () => {
     it('toggling the drawer does not overwrite it', async () => {
       persist(false);
       const store = await loadStore('narrow');
-      store.getState().toggle(); // open the drawer
-      store.getState().toggle(); // close it again
+      store.getState().toggle();
+      store.getState().toggle();
       expect(savedPreference()).toBe(false);
     });
   });

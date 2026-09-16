@@ -19,6 +19,10 @@ export const theme: ThemeConfig = {
     colorBorder: palette.border,
     colorBorderSecondary: '#EFEFE8',
 
+    controlItemBgHover: palette.olive50,
+    controlItemBgActive: palette.olive100,
+    controlItemBgActiveHover: palette.olive200,
+
     borderRadius: 8,
     fontFamily: fonts.sans,
     fontSize: 14,
@@ -41,7 +45,9 @@ export const theme: ThemeConfig = {
       itemBorderRadius: 8,
     },
     Button: {
+      defaultShadow: 'none',
       primaryShadow: 'none',
+      dangerShadow: 'none',
       fontWeight: 500,
       controlHeight: 36,
     },
@@ -52,14 +58,40 @@ export const theme: ThemeConfig = {
       rowSelectedBg: palette.olive100,
       borderColor: palette.border,
       cellPaddingBlock: 12,
+      headerBorderRadius: 0,
+    },
+    Pagination: {
+      itemSize: 36,
     },
     Input: {
       controlHeight: 36,
       activeBorderColor: palette.olive600,
       hoverBorderColor: palette.olive500,
     },
-    Select: { controlHeight: 36 },
+    InputNumber: {
+      controlHeight: 36,
+      activeBorderColor: palette.olive600,
+      hoverBorderColor: palette.olive500,
+    },
+    DatePicker: {
+      controlHeight: 36,
+      activeBorderColor: palette.olive600,
+      hoverBorderColor: palette.olive500,
+    },
+    Select: {
+      controlHeight: 36,
+      optionSelectedColor: palette.olive800,
+      optionSelectedFontWeight: 500,
+      multipleItemBg: palette.olive100,
+      multipleItemBorderColor: palette.olive200,
+    },
+    Form: {
+      labelFontSize: 12,
+      labelColor: palette.textSecondary,
+      verticalLabelPadding: '0 0 6px',
+    },
     Card: { borderRadiusLG: 12 },
     Tag: { defaultBg: palette.olive100, defaultColor: palette.olive800 },
+    Steps: { navArrowColor: palette.borderStrong },
   },
 };

@@ -1,12 +1,3 @@
-// Module visibility per role — mirrors the authorization matrix in
-// PHASE_0_FOUNDATION.md §6. Single source for the sidebar AND route guards.
-// UI hiding is UX only: the API enforces the same rules with RolesGuard.
-// superadmin/director semantics are still open (BUSINESS_PLAN §12) —
-// for now superadmin = admin everywhere, director = read-only viewer.
-// Moves to libs/shared when Nx returns. Phase 1 will widen values to
-// { view, write } per PHASE_1 §8.
-
-// Mirrors the API's RoleCode enum (src/shared/enums/role.enum.ts).
 export type Role =
   | 'admin'
   | 'superadmin'
@@ -32,30 +23,85 @@ export const ADMIN_ROLES: readonly Role[] = ['admin', 'superadmin'];
 
 const VIEWERS: readonly Role[] = [...ADMIN_ROLES, 'director'];
 
+export type Access =
+  | 'authenticated'
+  | { readonly view: readonly Role[]; readonly write: readonly Role[] };
+
 export const MODULE_ACCESS = {
   dashboard: 'authenticated',
-  materials: [...VIEWERS, 'warehouse_keeper', 'workshop_manager'],
-  goods: [...VIEWERS, 'warehouse_keeper', 'workshop_manager', 'sales'],
-  production: [...VIEWERS, 'workshop_manager', 'worker'],
-  users: ADMIN_ROLES,
-  orders: [...VIEWERS, 'sales'],
-  reports: [...VIEWERS, 'warehouse_keeper', 'workshop_manager', 'sales'],
-} as const satisfies Record<string, readonly Role[] | 'authenticated'>;
+
+  catalog: {
+    view: [...ADMIN_ROLES, 'warehouse_keeper', 'workshop_manager'],
+    write: [...ADMIN_ROLES, 'warehouse_keeper'],
+  },
+
+  prices: {
+    view: [...VIEWERS, 'sales', 'warehouse_keeper', 'workshop_manager'],
+    write: [...VIEWERS],
+  },
+
+  warehouse: {
+    view: [...VIEWERS, 'warehouse_keeper', 'workshop_manager'],
+    write: [...ADMIN_ROLES, 'warehouse_keeper'],
+  },
+
+  rates: {
+    view: [...VIEWERS, 'warehouse_keeper', 'workshop_manager'],
+    write: ADMIN_ROLES,
+  },
+
+  users: { view: ADMIN_ROLES, write: ADMIN_ROLES },
+
+  materials: {
+    view: [...VIEWERS, 'warehouse_keeper', 'workshop_manager'],
+    write: [],
+  },
+  production: {
+    view: [...VIEWERS, 'workshop_manager', 'worker'],
+    write: [],
+  },
+  orders: { view: [...VIEWERS, 'sales'], write: [] },
+  reports: {
+    view: [...VIEWERS, 'warehouse_keeper', 'workshop_manager', 'sales'],
+    write: [],
+  },
+} as const satisfies Record<string, Access>;
 
 export type ModuleKey = keyof typeof MODULE_ACCESS;
+
+const listOf = (
+  moduleKey: ModuleKey,
+  kind: 'view' | 'write',
+): readonly string[] | 'authenticated' => {
+  const access: Access = MODULE_ACCESS[moduleKey];
+  return access === 'authenticated' ? 'authenticated' : access[kind];
+};
 
 export function canAccess(
   moduleKey: ModuleKey,
   role: string | undefined,
 ): boolean {
-  const allowed = MODULE_ACCESS[moduleKey];
+  const allowed = listOf(moduleKey, 'view');
   if (allowed === 'authenticated') return true;
-  return role !== undefined && (allowed as readonly string[]).includes(role);
+  return role !== undefined && allowed.includes(role);
 }
 
-// True only when a module is restricted to admins — drives the lock badge.
+export function canWrite(
+  moduleKey: ModuleKey,
+  role: string | undefined,
+): boolean {
+  const allowed = listOf(moduleKey, 'write');
+  if (allowed === 'authenticated') return false;
+  return role !== undefined && allowed.includes(role);
+}
+
+export function viewRoles(moduleKey: ModuleKey): readonly Role[] | undefined {
+  const access: Access = MODULE_ACCESS[moduleKey];
+  return access === 'authenticated' ? undefined : access.view;
+}
+
 export function isAdminOnly(moduleKey: ModuleKey): boolean {
-  const allowed = MODULE_ACCESS[moduleKey];
+  const allowed = listOf(moduleKey, 'view');
   return (
     allowed !== 'authenticated' &&
     allowed.every((r) => (ADMIN_ROLES as readonly string[]).includes(r))

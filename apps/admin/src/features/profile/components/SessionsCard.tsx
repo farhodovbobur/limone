@@ -26,7 +26,9 @@ export function SessionsCard() {
       void queryClient.invalidateQueries({ queryKey: ['sessions'] });
       message.success(t('profile.revoked'));
     },
-    onError: () => message.error(t('users.errBody')),
+    onError: () => {
+      message.error(t('users.errBody'));
+    },
   });
 
   const revokeOthers = useMutation({
@@ -35,7 +37,9 @@ export function SessionsCard() {
       void queryClient.invalidateQueries({ queryKey: ['sessions'] });
       message.success(t('profile.revokedOthers'));
     },
-    onError: () => message.error(t('users.errBody')),
+    onError: () => {
+      message.error(t('users.errBody'));
+    },
   });
 
   const rows = sessions.data ?? [];

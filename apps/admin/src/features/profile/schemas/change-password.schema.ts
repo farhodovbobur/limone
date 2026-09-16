@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { PASSWORD_MIN } from '../../../shared/password';
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'drawer.vRequired'),
-  newPassword: z.string().min(PASSWORD_MIN, 'drawer.vPwShort').max(100),
+  currentPassword: z.string().min(1, 'form.vRequired'),
+  newPassword: z.string().min(PASSWORD_MIN, 'account.vPwShort').max(100),
   confirm: z.string(),
 })
 .superRefine((v, ctx) => {

@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import { Fragment, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import logo from '../assets/logos/limone-logo.svg';
@@ -38,51 +38,57 @@ export function Sidebar({ panelRef }: { panelRef?: Ref<HTMLElement> }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-3">
-        <div className="px-3 pt-3 pb-1.5 text-[11px] font-medium tracking-[0.08em] text-ink-tertiary uppercase">
-          {t('shell.navSection')}
-        </div>
-        {items.map((n) => {
+        {items.map((n, i) => {
           const Icon = n.icon;
           const isActive = active?.key === n.key;
+          const startsSection = i === 0 || items[i - 1].section !== n.section;
           return (
-            <button
-              key={n.key}
-              // Stable hook for scripts; nav labels are translated.
-              data-nav={n.key}
-              type="button"
-              onClick={() => go(n.path)}
-              className={`group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left font-medium u-focus transition-colors pointer-coarse:h-11 ${
-                isActive
-                  ? 'bg-olive-700 text-white'
-                  : 'text-ink-secondary hover:bg-olive-100 hover:text-olive-800 active:bg-olive-200'
-              }`}
-            >
-              <Icon
-                size={19}
-                weight={isActive ? 'fill' : 'regular'}
-                className={
-                  isActive
-                    ? 'text-white'
-                    : 'text-ink-tertiary transition-colors group-hover:text-olive-700'
-                }
-              />
-              <span className="flex-1 truncate">{t(`nav.${n.key}`)}</span>
-              {isAdminOnly(n.key) && (
-                <span
-                  role="img"
-                  title={t('shell.adminOnly')}
-                  aria-label={t('shell.adminOnly')}
-                  className="inline-flex"
+            <Fragment key={n.key}>
+              {startsSection && (
+                <div
+                  data-section={n.section}
+                  className="px-3 pt-3 pb-1.5 text-[11px] font-medium tracking-[0.08em] text-ink-tertiary uppercase"
                 >
-                  <Icons.lock
-                    size={14}
-                    className={
-                      isActive ? 'text-white/70' : 'text-ink-tertiary/80'
-                    }
-                  />
-                </span>
+                  {t(`shell.section.${n.section}`)}
+                </div>
               )}
-            </button>
+              <button
+                data-nav={n.key}
+                type="button"
+                onClick={() => go(n.path)}
+                className={`group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left font-medium u-focus transition-colors pointer-coarse:h-11 ${
+                  isActive
+                    ? 'bg-olive-700 text-white'
+                    : 'text-ink-secondary hover:bg-olive-100 hover:text-olive-800 active:bg-olive-200'
+                }`}
+              >
+                <Icon
+                  size={19}
+                  weight={isActive ? 'fill' : 'regular'}
+                  className={
+                    isActive
+                      ? 'text-white'
+                      : 'text-ink-tertiary transition-colors group-hover:text-olive-700'
+                  }
+                />
+                <span className="flex-1 truncate">{t(`nav.${n.key}`)}</span>
+                {isAdminOnly(n.module) && (
+                  <span
+                    role="img"
+                    title={t('shell.adminOnly')}
+                    aria-label={t('shell.adminOnly')}
+                    className="inline-flex"
+                  >
+                    <Icons.lock
+                      size={14}
+                      className={
+                        isActive ? 'text-white/70' : 'text-ink-tertiary/80'
+                      }
+                    />
+                  </span>
+                )}
+              </button>
+            </Fragment>
           );
         })}
       </div>

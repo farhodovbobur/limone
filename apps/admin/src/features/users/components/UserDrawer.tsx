@@ -83,7 +83,7 @@ export function UserDrawer({
     onError: (err) => {
       const conflict =
         err instanceof AxiosError && err.response?.status === 409;
-      message.error(t(conflict ? 'drawer.conflict' : 'users.errBody'));
+      message.error(t(conflict ? 'account.conflict' : 'users.errBody'));
     },
   });
 
@@ -95,22 +95,22 @@ export function UserDrawer({
       title={
         <div>
           <div className="text-lg font-medium">
-            {t(isEdit ? 'drawer.editTitle' : 'drawer.addTitle')}
+            {t(isEdit ? 'users.drawer.editTitle' : 'users.drawer.addTitle')}
           </div>
           <div className="mt-0.5 text-[13px] font-normal text-ink-secondary">
-            {t(isEdit ? 'drawer.editSub' : 'drawer.addSub')}
+            {t(isEdit ? 'users.drawer.editSub' : 'users.drawer.addSub')}
           </div>
         </div>
       }
       footer={
         <div className="flex justify-end gap-2.5">
-          <Button onClick={onClose}>{t('drawer.cancel')}</Button>
+          <Button onClick={onClose}>{t('form.cancel')}</Button>
           <Button
             type="primary"
             loading={save.isPending}
             onClick={() => void handleSubmit((v) => save.mutate(v))()}
           >
-            {t(isEdit ? 'drawer.save' : 'drawer.create')}
+            {t(isEdit ? 'form.save' : 'form.create')}
           </Button>
         </div>
       }
@@ -139,13 +139,13 @@ export function UserDrawer({
           <FieldText
             control={control}
             name="firstName"
-            label={t('drawer.firstName')}
+            label={t('account.firstName')}
             required
           />
           <FieldText
             control={control}
             name="lastName"
-            label={t('drawer.lastName')}
+            label={t('account.lastName')}
           />
         </div>
 
@@ -183,7 +183,7 @@ export function UserDrawer({
             <Form.Item
               label={
                 <>
-                  {t('drawer.role')}
+                  {t('account.role')}
                   <Req />
                 </>
               }
@@ -204,8 +204,16 @@ export function UserDrawer({
         />
 
         <div className="flex gap-3.5">
-          <FieldText control={control} name="phone" label={t('drawer.phone')} />
-          <FieldText control={control} name="email" label={t('drawer.email')} />
+          <FieldText
+            control={control}
+            name="phone"
+            label={t('account.phone')}
+          />
+          <FieldText
+            control={control}
+            name="email"
+            label={t('account.email')}
+          />
         </div>
 
         {!isEdit && (
@@ -216,14 +224,11 @@ export function UserDrawer({
               <Form.Item
                 label={
                   <>
-                    {t('drawer.password')}
+                    {t('account.password')}
                     <Req />
                   </>
                 }
                 validateStatus={fieldState.error ? 'error' : undefined}
-                // No static hint: the rule list below says "at least 8
-                // characters" already, and repeating it here would be the only
-                // thing shown while the field is untouched.
                 help={fieldState.error?.message && t(fieldState.error.message)}
               >
                 <Input.Password
@@ -252,10 +257,10 @@ export function UserDrawer({
               <div className="mt-1 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface-subtle px-3.5 py-3">
                 <div>
                   <div className="text-[13px] font-medium">
-                    {t('drawer.activeTitle')}
+                    {t('users.drawer.activeTitle')}
                   </div>
                   <div className="mt-0.5 text-xs text-ink-tertiary">
-                    {t('drawer.activeSub')}
+                    {t('users.drawer.activeSub')}
                   </div>
                 </div>
                 <Switch checked={field.value} onChange={field.onChange} />
