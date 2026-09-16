@@ -8,17 +8,6 @@ import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../src/shared/guards/roles.guard';
 
-/**
- * The price list against a real PostgreSQL: the frozen rate, the computed
- * markup caches, and the three date rules that no unit test can prove —
- * same-day corrections decided by `id DESC`, as-of reads, and future-dated
- * rows staying invisible until their day arrives.
- *
- * Sentinels are `E2P`-prefixed and rates live in 2020, a year no other suite
- * touches; both hooks clean by those markers, so suites may run in parallel
- * and a crashed run cannot poison the next one.
- */
-
 const auth = { userId: 0 };
 const allow = {
   canActivate: (ctx: ExecutionContext) => {
@@ -72,10 +61,6 @@ describe('Pricing (e2e)', () => {
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ZodValidationPipe());
     await app.init();
-    // Listening once, explicitly. Left to itself supertest opens and closes an
-    // ephemeral server per request, and across a few hundred requests one of
-    // them lands on a socket that is already closing — which surfaces as
-    // "Parse Error: Expected HTTP/" on an unrelated test.
     await app.listen(0);
     http = app.getHttpServer();
 
@@ -90,7 +75,6 @@ describe('Pricing (e2e)', () => {
 
     await clean();
 
-    // Two rates in 2020: a price must copy the one in force on its own date.
     await post('/api/exchange-rates', { date: RATE_DAY, rate: 9500 });
     await post('/api/exchange-rates', { date: SECOND_RATE_DAY, rate: 10000 });
 
@@ -182,13 +166,11 @@ describe('Pricing (e2e)', () => {
 
       expect(body).toMatchObject({
         price: '114000.00',
-        rate: '9500.00', // the March rate, not the June one
+        rate: '9500.00',
         cost: '87500.00',
         markupFixed: '26500.00',
         markupPercent: '30.29',
       });
-      // Nothing has been recomputed yet, so the two stamps still agree — that
-      // is the whole meaning of `updated_at` on an append-only row.
       expect(body.updatedAt).toBe(body.createdAt);
     });
 
@@ -202,7 +184,6 @@ describe('Pricing (e2e)', () => {
       });
 
       expect(body.rate).toBe('10000.00');
-      // 130 000 over a cost of 65 000 — the caches describe the decision.
       expect(body.markupFixed).toBe('65000.00');
       expect(body.markupPercent).toBe('100.00');
     });
@@ -219,14 +200,11 @@ describe('Pricing (e2e)', () => {
         })
         .expect(201)
         .expect(({ body }) => {
-          // The price still stands; it just cannot be read in dollars.
           expect((body as PriceBody).rate).toBeNull();
         });
     });
 
     it('rounds a half-tiyin up instead of into the floor of binary arithmetic', async () => {
-      // 8750.005 × 100 is 875000.4999999999 as a double, so the obvious
-      // Math.round books this price a tiyin light — every time, silently.
       const body = await post<PriceBody>('/api/product-prices', {
         variantId: rateless,
         currency: 'UZS',
@@ -240,8 +218,6 @@ describe('Pricing (e2e)', () => {
     });
 
     it('records a markup too wide for a fixed-width column', async () => {
-      // 1 000 000 over a cost of 1 is 99 999 900 %, and the DTO accepts that
-      // pair. A derived cache may not be the thing that decides what is legal.
       const body = await post<PriceBody>('/api/product-prices', {
         variantId: rateless,
         currency: 'UZS',
@@ -369,10 +345,10 @@ describe('Pricing (e2e)', () => {
 
       const rows = res.body as PriceBody[];
       expect(rows.map((r) => r.price)).toEqual([
-        '999000.00', // FUTURE_DAY
-        '130000.00', // LATER_DAY
-        '118000.00', // PRICE_DAY, written second
-        '114000.00', // PRICE_DAY, written first
+        '999000.00',
+        '130000.00',
+        '118000.00',
+        '114000.00',
       ]);
     });
   });

@@ -7,19 +7,6 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 
-/**
- * The warehouse against a real PostgreSQL. Everything here is something a unit
- * test cannot prove: the negative-stock rule under concurrency, the derived
- * balances equalling the ledger, a count reconciled against the balance, and
- * the role matrix.
- *
- * Unlike the other suites this one leaves **RolesGuard real** — a 403 is
- * unprovable otherwise. Only JwtAuthGuard is stubbed, and it hands the request
- * a role the tests move around.
- *
- * Sentinels are `E2W`, and rates live in 2021, a year no other suite touches.
- */
-
 const auth = { userId: 0, role: 'superadmin' };
 const allowJwt = {
   canActivate: (ctx: ExecutionContext) => {
@@ -69,8 +56,6 @@ describe('Warehouse (e2e)', () => {
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ZodValidationPipe());
     await app.init();
-    // Listening once, explicitly — see the note in the other suites. Here it
-    // also matters because the concurrency test fires five requests at once.
     await app.listen(0);
     http = app.getHttpServer();
 
@@ -130,8 +115,6 @@ describe('Warehouse (e2e)', () => {
         .get(DataSource)
         .query(`DELETE FROM users WHERE username = 'e2e-wh-bot'`);
     } finally {
-      // Always: a throw above would otherwise leave the pool open and hang the
-      // whole run instead of reporting the failure.
       await app.close();
     }
   });
@@ -146,11 +129,6 @@ describe('Warehouse (e2e)', () => {
     return res.body as T;
   }
 
-  /**
-   * §6's guarantee, asked directly: the balance table is exactly `SUM(qty)` of
-   * the ledger, and no row holds a quantity that could not be true. D14 removed
-   * the CHECK constraints, so nothing in the database asks the second question.
-   */
   async function drift(): Promise<unknown[]> {
     return app.get(DataSource).query(`
       SELECT COALESCE(m.variant_id, b.variant_id) AS "variantId",
@@ -163,7 +141,6 @@ describe('Warehouse (e2e)', () => {
     `);
   }
 
-  /** Throws the derived table away and rebuilds it from the ledger. */
   async function rebuild(): Promise<void> {
     const ds = app.get(DataSource);
     await ds.query('DELETE FROM warehouse_product_balances');
@@ -182,9 +159,6 @@ describe('Warehouse (e2e)', () => {
     await ds.query(
       `DELETE FROM warehouse_product_movements WHERE variant_id IN (${ours})`,
     );
-    // By author, not by number: a reversal is dated *today*, so it is numbered
-    // REV-2026-… and a year-scoped delete would leave it holding the FK on the
-    // bot user — which is exactly what broke the teardown the first time.
     await ds.query(
       `DELETE FROM warehouse_product_documents
         WHERE created_by IN (SELECT id FROM users WHERE username = 'e2e-wh-bot')`,
@@ -193,8 +167,6 @@ describe('Warehouse (e2e)', () => {
       `DELETE FROM warehouse_product_balances WHERE variant_id IN (${ours})`,
     );
     await ds.query(`DELETE FROM document_counters WHERE scope LIKE '%-2021'`);
-    // The dashboard test prices a variant, and a priced variant cannot be
-    // deleted (RESTRICT) — that is the price list protecting its own history.
     await ds.query(`DELETE FROM product_prices WHERE variant_id IN (${ours})`);
     await ds.query(
       `DELETE FROM product_barcodes WHERE variant_id IN (${ours})`,
@@ -231,12 +203,9 @@ describe('Warehouse (e2e)', () => {
       });
 
       expect(body.document.number).toBe('OPN-2021-000001');
-      // The line carries nothing but the pieces; everything else is on the
-      // document it belongs to.
       expect(body.movements[0]).toMatchObject({ qty: 10 });
-      // Pinned on purpose: anything added here is a fact that belongs on the
-      // document, or a cost that belongs to the goods-receipt stage.
       expect(Object.keys(body.movements[0]).sort()).toEqual([
+        'correctsMovementId',
         'createdAt',
         'documentId',
         'id',
@@ -322,9 +291,6 @@ describe('Warehouse (e2e)', () => {
     });
 
     it('refuses to reuse a reference for a different payload', async () => {
-      // Same type, same reference, different quantity. Answering 201 with the
-      // *old* document would tell the keeper their new shipment landed when it
-      // never did — the one failure a replay must never impersonate.
       const before = (await stockOf(kokId)).qty;
       const res = await request(http)
         .post('/api/warehouse-movements/opening')
@@ -357,8 +323,6 @@ describe('Warehouse (e2e)', () => {
         .expect(201);
       expect((first.body as Posted).movements[0]).toMatchObject({ qty: -2 });
 
-      // Re-submitting the same form finds no drift left, so there is nothing to
-      // write and the reference is never offered to the unique index twice.
       await request(http)
         .post('/api/warehouse-movements/count')
         .send({
@@ -369,8 +333,6 @@ describe('Warehouse (e2e)', () => {
         .expect(201)
         .expect((res) => expect(res.body).toEqual({}));
 
-      // Stock moved since, so the same reference now describes a different
-      // correction. That is a 409 — it used to be an unhandled 23505.
       await post('/api/warehouse-movements/issue', {
         date: LATER_DAY,
         lines: [{ variantId: sariqId, qty: 1 }],
@@ -414,8 +376,6 @@ describe('Warehouse (e2e)', () => {
 
     it('folds two lines for the same shelf before checking, not after', async () => {
       const before = (await stockOf(qoraId)).qty;
-      // Each line fits on its own; together they do not. The guard must see
-      // the document, not the line.
       await request(http)
         .post('/api/warehouse-movements/issue')
         .send({
@@ -431,7 +391,6 @@ describe('Warehouse (e2e)', () => {
     });
 
     it('lets exactly as many concurrent issues through as there is stock', async () => {
-      // Nine pieces, five simultaneous requests for three each.
       const attempts = Array.from({ length: 5 }, () =>
         request(http)
           .post('/api/warehouse-movements/issue')
@@ -525,12 +484,146 @@ describe('Warehouse (e2e)', () => {
         lines: [{ variantId: kokId, qty: 3 }],
       });
 
-      // Undoing the receipt now would take the shelf below zero, so the
-      // issue has to be undone first.
       await request(http)
         .post('/api/warehouse-movements/reversal')
         .send({ date: LATER_DAY, documentId: doc.document.id })
         .send({})
+        .expect(409);
+    });
+  });
+
+  describe('correcting one line', () => {
+    const receipt = () =>
+      post<Posted>('/api/warehouse-movements/opening', {
+        date: LATER_DAY,
+        lines: [
+          { variantId: qoraId, qty: 4 },
+          { variantId: oqId, qty: 7 },
+        ],
+      });
+
+    const lineFor = (doc: Posted, variantId: number) =>
+      doc.movements.find((m) => m.variantId === variantId)!;
+
+    it('negates the line and leaves its neighbours alone', async () => {
+      const doc = await receipt();
+      const wrong = lineFor(doc, qoraId);
+      const untouched = lineFor(doc, oqId);
+      const before = (await stockOf(oqId)).qty;
+
+      const fix = await post<Posted>('/api/warehouse-movements/adjustment', {
+        date: LATER_DAY,
+        movementId: wrong.id,
+      });
+
+      expect(fix.document.type).toBe('ADJUSTMENT');
+      expect(fix.movements).toHaveLength(1);
+      expect(fix.movements[0]).toMatchObject({
+        variantId: qoraId,
+        qty: -wrong.qty,
+      });
+      expect((await stockOf(oqId)).qty).toBe(before);
+      expect(untouched.qty).toBe(7);
+      expect(await drift()).toEqual([]);
+    });
+
+    it('refuses to take the same line back twice', async () => {
+      const doc = await receipt();
+      const line = lineFor(doc, qoraId);
+
+      await post('/api/warehouse-movements/adjustment', {
+        date: LATER_DAY,
+        movementId: line.id,
+      });
+      await request(http)
+        .post('/api/warehouse-movements/adjustment')
+        .send({ date: LATER_DAY, movementId: line.id })
+        .expect(409);
+    });
+
+    it('refuses two simultaneous corrections — the index has the last word', async () => {
+      const doc = await receipt();
+      const line = lineFor(doc, qoraId);
+
+      const both = await Promise.all([
+        request(http)
+          .post('/api/warehouse-movements/adjustment')
+          .send({ date: LATER_DAY, movementId: line.id }),
+        request(http)
+          .post('/api/warehouse-movements/adjustment')
+          .send({ date: LATER_DAY, movementId: line.id }),
+      ]);
+
+      expect(both.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(both.filter((r) => r.status === 409)).toHaveLength(1);
+      expect(await drift()).toEqual([]);
+    });
+
+    it('refuses to correct a line of a document already reversed', async () => {
+      const doc = await receipt();
+      await post('/api/warehouse-movements/reversal', {
+        date: LATER_DAY,
+        documentId: doc.document.id,
+      });
+
+      await request(http)
+        .post('/api/warehouse-movements/adjustment')
+        .send({ date: LATER_DAY, movementId: lineFor(doc, qoraId).id })
+        .expect(409);
+    });
+
+    it('refuses to reverse a document whose line was corrected', async () => {
+      const doc = await receipt();
+      await post('/api/warehouse-movements/adjustment', {
+        date: LATER_DAY,
+        movementId: lineFor(doc, qoraId).id,
+      });
+
+      await request(http)
+        .post('/api/warehouse-movements/reversal')
+        .send({ date: LATER_DAY, documentId: doc.document.id })
+        .expect(409);
+    });
+
+    it('refuses to correct a correction', async () => {
+      const doc = await receipt();
+      const fix = await post<Posted>('/api/warehouse-movements/adjustment', {
+        date: LATER_DAY,
+        movementId: lineFor(doc, qoraId).id,
+      });
+
+      await request(http)
+        .post('/api/warehouse-movements/adjustment')
+        .send({ date: LATER_DAY, movementId: fix.movements[0].id })
+        .expect(409);
+    });
+
+    it('refuses to correct a line of a reversal', async () => {
+      const doc = await receipt();
+      const undo = await post<Posted>('/api/warehouse-movements/reversal', {
+        date: LATER_DAY,
+        documentId: doc.document.id,
+      });
+
+      await request(http)
+        .post('/api/warehouse-movements/adjustment')
+        .send({ date: LATER_DAY, movementId: undo.movements[0].id })
+        .expect(409);
+    });
+
+    it('refuses a correction that would take stock below zero', async () => {
+      const issued = await post<Posted>('/api/warehouse-movements/opening', {
+        date: LATER_DAY,
+        lines: [{ variantId: kokId, qty: 3 }],
+      });
+      await post('/api/warehouse-movements/issue', {
+        date: LATER_DAY,
+        lines: [{ variantId: kokId, qty: (await stockOf(kokId)).qty }],
+      });
+
+      await request(http)
+        .post('/api/warehouse-movements/adjustment')
+        .send({ date: LATER_DAY, movementId: issued.movements[0].id })
         .expect(409);
     });
   });
@@ -545,7 +638,6 @@ describe('Warehouse (e2e)', () => {
           date: LATER_DAY,
           lines: [
             { variantId: qoraId, countedQty: before - 1 },
-            // This one agrees; it must not produce a movement.
             { variantId: kokId, countedQty: (await stockOf(kokId)).qty },
           ],
         })
@@ -621,7 +713,6 @@ describe('Warehouse (e2e)', () => {
       await request(http)
         .get('/api/warehouse-movements?limit=9999')
         .expect(400);
-      // `.strict()`: an unknown filter is a typo, not a silent no-op.
       await request(http)
         .get('/api/warehouse-movements?type=OPENING')
         .expect(400);
@@ -652,8 +743,6 @@ describe('Warehouse (e2e)', () => {
   describe('what the warehouse refuses', () => {
     it('refuses to receive stock onto a discontinued variant', async () => {
       const ds = app.get(DataSource);
-      // Something on the shelf first, so the second half of this test has
-      // stock to take off it.
       await post<Posted>('/api/warehouse-movements/opening', {
         date: LATER_DAY,
         lines: [{ variantId: sariqId, qty: 3 }],
@@ -676,7 +765,6 @@ describe('Warehouse (e2e)', () => {
           })
           .expect(409);
 
-        // Emptying it must still work, or stock is trapped on the shelf.
         await post<Posted>('/api/warehouse-movements/issue', {
           date: LATER_DAY,
           lines: [{ variantId: sariqId, qty: 1 }],
@@ -698,8 +786,6 @@ describe('Warehouse (e2e)', () => {
         [sariqId],
       );
       try {
-        // It disagrees with the ledger *and* it is a quantity that cannot be
-        // true — the drift query is asked both questions.
         expect(await drift()).toHaveLength(1);
       } finally {
         await ds.query(
@@ -780,9 +866,66 @@ describe('Warehouse (e2e)', () => {
 
       const mine = body.rows.find((r) => r.variantId === qoraId);
       expect(mine?.qty).toBe((await stockOf(qoraId)).qty);
-      // Readable without a second request per row.
       expect(mine?.variant.product.name).toBe('E2W Koylak');
       expect(mine?.variant.sku).toContain('E2W');
+    });
+
+    describe('?inStock', () => {
+      const emptied = async () => {
+        const doc = await post<Posted>('/api/warehouse-movements/opening', {
+          date: LATER_DAY,
+          lines: [{ variantId: oqId, qty: 2 }],
+        });
+        await post('/api/warehouse-movements/issue', {
+          date: LATER_DAY,
+          lines: [{ variantId: oqId, qty: (await stockOf(oqId)).qty }],
+        });
+        return doc;
+      };
+
+      const rowsOf = async (query: string) => {
+        const res = await request(http)
+          .get(`/api/warehouse-balances?${query}`)
+          .expect(200);
+        return (res.body as { rows: { variantId: number; qty: number }[] })
+          .rows;
+      };
+
+      it('hides a shelf that holds nothing', async () => {
+        await emptied();
+        expect((await stockOf(oqId)).qty).toBe(0);
+
+        const shown = await rowsOf('inStock=true&limit=200');
+
+        expect(shown.some((r) => r.variantId === oqId)).toBe(false);
+        expect(shown.every((r) => r.qty !== 0)).toBe(true);
+      });
+
+      it('still returns it when nobody asked for the filter', async () => {
+        await emptied();
+
+        const shown = await rowsOf('limit=200');
+
+        expect(shown.some((r) => r.variantId === oqId && r.qty === 0)).toBe(
+          true,
+        );
+      });
+
+      it('counts only what it shows, so the pager does not lie', async () => {
+        await emptied();
+        const res = await request(http)
+          .get('/api/warehouse-balances?inStock=true&limit=200')
+          .expect(200);
+        const body = res.body as { rows: unknown[]; total: number };
+
+        expect(body.total).toBe(body.rows.length);
+      });
+
+      it('refuses a value that is not a boolean', async () => {
+        await request(http)
+          .get('/api/warehouse-balances?inStock=ha')
+          .expect(400);
+      });
     });
 
     it('narrows to one product, and refuses an unknown filter', async () => {
@@ -812,8 +955,6 @@ describe('Warehouse (e2e)', () => {
         lines: [{ variantId: qoraId, qty: 1 }],
       });
 
-      // upsert builds its DO UPDATE SET list from the keys it is handed, so an
-      // @UpdateDateColumn left off them stays frozen at the insert forever.
       expect((await stamp()).getTime()).toBeGreaterThan(before.getTime());
     });
 
@@ -828,7 +969,6 @@ describe('Warehouse (e2e)', () => {
       });
       const id = fresh.variants[0].id;
 
-      // No balance row exists for it at all — zero is still the answer.
       const res = await request(http)
         .get(`/api/warehouse-balances/${id}`)
         .expect(200);
@@ -838,10 +978,6 @@ describe('Warehouse (e2e)', () => {
 
   describe('pool pressure', () => {
     it('survives more simultaneous receipts than the pool has connections', async () => {
-      // A receipt needs the day's exchange rate. Looking that up *inside* the
-      // transaction takes a second pool connection while holding the first, and
-      // enough concurrent receipts then wait forever for a connection that
-      // nobody will release. This test hangs if that ever comes back.
       const eight = Array.from({ length: 8 }, (_, i) =>
         request(http)
           .post('/api/warehouse-movements/opening')

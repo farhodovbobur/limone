@@ -8,15 +8,6 @@ import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../src/shared/guards/roles.guard';
 
-/**
- * The layer the unit tests cannot reach: routing, the Zod pipe, and TypeORM's
- * mapping of `numeric` and `date` against a real PostgreSQL.
- *
- * Auth is stubbed out — the guards have their own specs, and this file is about
- * what happens *after* a request is let through. Rows land on sentinel dates in
- * 2099 so they can never collide with real data, and are deleted afterwards.
- */
-
 const DATE = '2099-12-30';
 const LATER = '2099-12-31';
 const allow = { canActivate: () => true };
@@ -24,7 +15,6 @@ const allow = { canActivate: () => true };
 type RateBody = { id: number; date: string; rate: string; source: string };
 type ErrorBody = { message: string };
 
-/** supertest types `body` as `any`; naming the shape keeps the lint honest. */
 const rate = (res: request.Response) => res.body as RateBody;
 const rates = (res: request.Response) => res.body as RateBody[];
 
@@ -43,15 +33,9 @@ describe('ExchangeRates (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
-    // Mirrors main.ts — without the pipe, every validation assertion below
-    // would pass for the wrong reason.
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ZodValidationPipe());
     await app.init();
-    // Listening once, explicitly. Left to itself supertest opens and closes an
-    // ephemeral server per request, and across a few hundred requests one of
-    // them lands on a socket that is already closing — which surfaces as
-    // "Parse Error: Expected HTTP/" on an unrelated test.
     await app.listen(0);
     http = app.getHttpServer();
 
@@ -77,8 +61,6 @@ describe('ExchangeRates (e2e)', () => {
         .expect(201);
 
       expect(rate(res)).toMatchObject({ date: DATE, source: 'MANUAL' });
-      // numeric comes back as a string via node-postgres — asserted so a future
-      // transformer cannot change the contract unnoticed.
       expect(rate(res).rate).toBe('12650');
     });
 
@@ -90,9 +72,6 @@ describe('ExchangeRates (e2e)', () => {
     });
 
     it('answers 409, never 500, when several writers pick the same day at once', async () => {
-      // `existsBy` then `save` is not atomic: the CBU job and a person entering
-      // the morning rate can both pass the check. The loser must meet the same
-      // 409 the sequential path gives, not an unhandled 23505.
       const all = await Promise.all(
         Array.from({ length: 8 }, (_, i) =>
           request(http)
@@ -151,8 +130,6 @@ describe('ExchangeRates (e2e)', () => {
     });
 
     it('is routed above :id — "effective" is not read as an id', async () => {
-      // Declaration order in the controller is what makes this pass; a 400
-      // here would mean ParseIntPipe got the word instead.
       await request(http)
         .get(`/api/exchange-rates/effective?date=${DATE}`)
         .expect(200);

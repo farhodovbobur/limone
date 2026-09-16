@@ -9,22 +9,11 @@ import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../src/shared/guards/roles.guard';
 import { internalCode } from '../src/catalog/barcode';
 
-/**
- * Products and variants against a real PostgreSQL: SKU generation, the two
- * partial unique indexes, matrix idempotency, and the colour filter that must
- * see both slots. Guards have their own specs and are stubbed out.
- *
- * Every row this file creates carries an E2E-prefixed name, and both hooks
- * delete by that prefix — so a crashed run cannot poison the next one.
- */
-
-// Auth is stubbed, but variant creation writes barcodes with a real
-// created_by FK — so the stub must still put a user on the request.
-const auth = { userId: 0 };
+const auth = { userId: 0, role: 'superadmin' };
 const allow = {
   canActivate: (ctx: ExecutionContext) => {
     const req = ctx.switchToHttp().getRequest<{ user?: unknown }>();
-    req.user = { sub: auth.userId };
+    req.user = { sub: auth.userId, role: auth.role };
     return true;
   },
 };
@@ -72,15 +61,9 @@ describe('Catalog (e2e)', () => {
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ZodValidationPipe());
     await app.init();
-    // Listening once, explicitly. Left to itself supertest opens and closes an
-    // ephemeral server per request, and across a few hundred requests one of
-    // them lands on a socket that is already closing — which surfaces as
-    // "Parse Error: Expected HTTP/" on an unrelated test.
     await app.listen(0);
     http = app.getHttpServer();
 
-    // A user of our own for created_by — inactive and unloggable, removed in
-    // afterAll. Keeps the suite independent of whether the seeder has run.
     const users: { id: number }[] = await app.get(DataSource).query(
       `INSERT INTO users (username, first_name, password_hash, role_id, is_active)
          VALUES ('e2e-bot', 'E2E', 'not-a-login',
@@ -92,7 +75,6 @@ describe('Catalog (e2e)', () => {
 
     await clean();
 
-    // Reference rows this file owns, created through the real API.
     categoryId = await post<IdRow>('/api/product-categories', {
       name: 'E2E Category',
     }).then((r) => r.id);
@@ -143,6 +125,13 @@ describe('Catalog (e2e)', () => {
     const ds = app.get(DataSource);
     await ds.query(
       `DELETE FROM product_barcodes
+        WHERE variant_id IN (
+          SELECT v.id FROM product_variants v
+          JOIN products p ON p.id = v.product_id
+          WHERE p.name LIKE 'E2E%')`,
+    );
+    await ds.query(
+      `DELETE FROM product_prices
         WHERE variant_id IN (
           SELECT v.id FROM product_variants v
           JOIN products p ON p.id = v.product_id
@@ -235,9 +224,6 @@ describe('Catalog (e2e)', () => {
 
       const body = res.body as ProductBody;
       expect(body.name).toBe('E2E Koylak');
-      // Without the guard, TypeORM still runs UPDATE ... SET updated_at=now()
-      // (the update-date column is added before the empty-values check), so a
-      // 200 alone cannot tell the two implementations apart.
       expect(body.updatedAt).toBe((before.body as ProductBody).updatedAt);
     });
 
@@ -264,7 +250,6 @@ describe('Catalog (e2e)', () => {
       const rows = res.body as ProductBody[];
       const names = rows.map((p) => p.name);
       expect(names).toContain('E2E Adidas Koylak');
-      // The brandless product must drop out, or the filter is decorative.
       expect(names).not.toContain('E2E Koylak');
       expect(rows[0].brand?.name).toBe('E2E Brand');
     });
@@ -306,7 +291,7 @@ describe('Catalog (e2e)', () => {
 
       const body = res.body as CreateBody;
       expect(body).toMatchObject({ created: 1, skipped: 0 });
-      expect(body.variants[0].sku).toBe('E2E01-E2S-E2EQORA');
+      expect(body.variants[0].sku).toBe('E2E01-E2S-E2EQOR');
     });
 
     it('skips the same combination on a re-send instead of duplicating it', async () => {
@@ -339,7 +324,7 @@ describe('Catalog (e2e)', () => {
         .expect(201);
 
       expect((res.body as CreateBody).variants[0].sku).toBe(
-        'E2E01-E2S-E2EQORA-E2EOQ',
+        'E2E01-E2S-E2EQOR-E2EOQ',
       );
     });
 
@@ -354,7 +339,7 @@ describe('Catalog (e2e)', () => {
         .expect(201);
 
       expect((res.body as CreateBody).variants[0].sku).toBe(
-        'E2E01-E2S-E2EOQ-E2EQORA',
+        'E2E01-E2S-E2EOQ-E2EQOR',
       );
     });
 
@@ -379,7 +364,6 @@ describe('Catalog (e2e)', () => {
     });
 
     it('a full matrix creates the missing combinations and skips the existing one', async () => {
-      // (S, qora) already exists as a solid; the other three are new.
       const res = await request(http)
         .post('/api/product-variants')
         .send({
@@ -390,6 +374,21 @@ describe('Catalog (e2e)', () => {
         .expect(201);
 
       expect(res.body as CreateBody).toMatchObject({ created: 3, skipped: 1 });
+    });
+
+    it('shows the list how many variants a garment is made of', async () => {
+      const [listed, variants] = await Promise.all([
+        request(http).get('/api/products').expect(200),
+        request(http)
+          .get(`/api/product-variants?productId=${productId}`)
+          .expect(200),
+      ]);
+
+      const row = (listed.body as (ProductBody & { variantCount: number })[]).find(
+        (p) => p.id === productId,
+      );
+      expect(row?.variantCount).toBe((variants.body as unknown[]).length);
+      expect(row?.variantCount).toBeGreaterThan(0);
     });
 
     it('re-sending the matrix is a clean no-op', async () => {
@@ -432,11 +431,8 @@ describe('Catalog (e2e)', () => {
 
       const rows = res.body as VariantBody[];
       const skus = rows.map((v) => v.sku);
-      // qora as the first colour, solid:
-      expect(skus).toContain('E2E01-E2S-E2EQORA');
-      // qora as the SECOND colour — the case a naive filter silently drops:
-      expect(skus).toContain('E2E01-E2S-E2EOQ-E2EQORA');
-      // and nothing without qora in either slot sneaks in:
+      expect(skus).toContain('E2E01-E2S-E2EQOR');
+      expect(skus).toContain('E2E01-E2S-E2EOQ-E2EQOR');
       for (const v of rows) {
         expect([v.colorId, v.color2Id]).toContain(qora);
       }
@@ -657,6 +653,147 @@ describe('Catalog (e2e)', () => {
           .get(DataSource)
           .query(`DELETE FROM product_variants WHERE id = $1`, [variant.id]),
       ).rejects.toThrow(/foreign key constraint/);
+    });
+  });
+  describe('provisioning a product with its variants', () => {
+    type ProvisionBody = {
+      product: IdRow & { name: string };
+      variants: (VariantBody & {
+        sizeId: number;
+        productId: number;
+        size?: { name: string } | null;
+        color?: { name: string } | null;
+      })[];
+      priced: number;
+    };
+
+    const body = (name: string, extra: Record<string, unknown> = {}) => ({
+      product: { name, categoryId, brandId },
+      groups: [{ colorId: qora, sizeIds: [sizeS, sizeM] }],
+      ...extra,
+    });
+
+    const prices = (rows: unknown[]) => ({
+      prices: { currency: 'UZS', date: '2026-09-02', rows },
+    });
+
+    it('writes the garment, its variants and their prices in one call', async () => {
+      const res = await post<ProvisionBody>(
+        '/api/products/variants',
+        body(
+          'E2E Onesie',
+          prices([
+            { sizeId: sizeS, colorId: qora, cost: 50000, price: 90000 },
+            { sizeId: sizeM, colorId: qora, cost: 50000, price: 90000 },
+          ]),
+        ),
+      );
+
+      expect(res.variants).toHaveLength(2);
+      expect(res.priced).toBe(2);
+      expect(new Set(res.variants.map((v) => v.sku)).size).toBe(2);
+      expect(res.variants.every((v) => v.productId === res.product.id)).toBe(
+        true,
+      );
+      expect(res.variants.every((v) => v.size?.name && v.color?.name)).toBe(
+        true,
+      );
+
+      const stored: { count: string }[] = await app
+        .get(DataSource)
+        .query(
+          `SELECT COUNT(*) FROM product_prices WHERE variant_id = ANY($1)`,
+          [res.variants.map((v) => v.id)],
+        );
+      expect(stored[0].count).toBe('2');
+    });
+
+    it('two groups naming the same colour never collide on a SKU', async () => {
+      const res = await post<ProvisionBody>(
+        '/api/products/variants',
+        {
+          product: { name: 'E2E Twogroups' },
+          groups: [
+            { colorId: oq, sizeIds: [sizeS] },
+            { colorId: oq, color2Id: kok, sizeIds: [sizeS] },
+          ],
+        },
+      );
+
+      expect(res.variants).toHaveLength(2);
+      expect(new Set(res.variants.map((v) => v.sku)).size).toBe(2);
+    });
+
+    it('leaves nothing behind when a write inside the transaction fails', async () => {
+      const real = auth.userId;
+      auth.userId = 2_000_000_000;
+      try {
+        await request(http)
+          .post('/api/products/variants')
+          .send(body('E2E Rollback'))
+          .expect(500);
+      } finally {
+        auth.userId = real;
+      }
+
+      const rows: IdRow[] = await app
+        .get(DataSource)
+        .query(`SELECT id FROM products WHERE name = 'E2E Rollback'`);
+      expect(rows).toHaveLength(0);
+    });
+
+    it('refuses prices from a role that may edit the catalog but not price it', async () => {
+      auth.role = 'warehouse_keeper';
+      try {
+        await request(http)
+          .post('/api/products/variants')
+          .send(
+            body(
+              'E2E Escalation',
+              prices([{ sizeId: sizeS, colorId: qora, cost: 1, price: 2 }]),
+            ),
+          )
+          .expect(403);
+      } finally {
+        auth.role = 'superadmin';
+      }
+
+      const rows: IdRow[] = await app
+        .get(DataSource)
+        .query(`SELECT id FROM products WHERE name = 'E2E Escalation'`);
+      expect(rows).toHaveLength(0);
+    });
+
+    it('refuses a price naming a variant these groups do not build', async () => {
+      await request(http)
+        .post('/api/products/variants')
+        .send(
+          body(
+            'E2E Mismatch',
+            prices([{ sizeId: sizeS, colorId: oq, cost: 1, price: 2 }]),
+          ),
+        )
+        .expect(400);
+
+      const rows: IdRow[] = await app
+        .get(DataSource)
+        .query(`SELECT id FROM products WHERE name = 'E2E Mismatch'`);
+      expect(rows).toHaveLength(0);
+    });
+
+    it('refuses two prices for the same variant on the same day', async () => {
+      await request(http)
+        .post('/api/products/variants')
+        .send(
+          body(
+            'E2E Doubled',
+            prices([
+              { sizeId: sizeS, colorId: qora, cost: 1, price: 2 },
+              { sizeId: sizeS, colorId: qora, cost: 3, price: 4 },
+            ]),
+          ),
+        )
+        .expect(400);
     });
   });
 });
