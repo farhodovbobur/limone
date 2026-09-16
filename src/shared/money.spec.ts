@@ -17,13 +17,11 @@ describe('round2', () => {
     [30.2857142, 30.29],
     [30.284, 30.28],
     [113750, 113750],
-    [-12.345, -12.35], // half away from zero, so a sign never changes the digits
+    [-12.345, -12.35],
   ])('%s → %s', (input, expected) => {
     expect(round2(input)).toBe(expected);
   });
 
-  // `x * 100` lands just under the half for these, so a plain Math.round books
-  // them a tiyin light. Every one of them is a price a person can type.
   it.each([
     [8750.005, 8750.01],
     [1.005, 1.01],
@@ -50,8 +48,6 @@ describe('conversion direction', () => {
   });
 
   it('can still see a garment that costs less than a cent of a dollar', () => {
-    // At two decimals anything under ~125 so'm books as $0.00, and the USD
-    // half of the two-currency design goes quietly missing.
     expect(toUsd(uzs(50, 12_500))).toBe(0.004);
   });
 
@@ -61,8 +57,6 @@ describe('conversion direction', () => {
   });
 
   it('does not round-trip exactly, and that is why only one side is stored', () => {
-    // 132 000 ÷ 12 650 = 10.4347826… — two hand-written copies of this could
-    // disagree, which is exactly why §4.7 stores one amount, not both.
     expect(toUzs(usd(toUsd(uzs(132_000, 12_650)), 12_650))).not.toBe(132_000);
   });
 
@@ -72,7 +66,6 @@ describe('conversion direction', () => {
   });
 
   it('ignores the rate entirely when no conversion is needed', () => {
-    // A UZS row whose rate was never meaningful must still read back.
     expect(toUzs(uzs(1000, 0))).toBe(1000);
   });
 });

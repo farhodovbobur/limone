@@ -128,7 +128,6 @@ export class ProductsService {
     return this.findOne(id);
   }
 
-  /** `translations.uz` defaults to `name`; the two may diverge later (D16). */
   private defaultUz(
     dto: DeepPartial<Product>,
     name: string,
@@ -177,7 +176,6 @@ export class ProductsService {
     }
   }
 
-  /** Clearing the brand (`null`) is legitimate — see the entity comment. */
   private async requireBrand(
     brandId: number | null | undefined,
   ): Promise<void> {

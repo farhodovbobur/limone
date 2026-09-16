@@ -28,8 +28,6 @@ export class ColorsController {
 
   @Get()
   findAll(
-    // Inactive rows stay out unless asked for: the picker lists what is
-    // usable today, the settings screen lists everything.
     @Query('includeInactive', new DefaultValuePipe(false), ParseBoolPipe)
     includeInactive: boolean,
   ) {

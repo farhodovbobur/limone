@@ -47,10 +47,6 @@ export class ProductVariantsController {
     return this.service.list({ includeInactive, productId, sizeId, colorId });
   }
 
-  /**
-   * The scan entry point: 200 found · 404 unknown (learnable) · 400 mistyped.
-   * Above `:id`, like every literal route.
-   */
   @Get('by-code')
   findByCode(@Query('code') code?: unknown) {
     return this.barcodes.resolve(code);

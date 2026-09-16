@@ -12,9 +12,6 @@ describe('checkDigit', () => {
   });
 
   it('is right-anchored — the assertion that kills a left-anchored rewrite', () => {
-    // For the published EAN-13 4006381333931, right-anchored sums to 89
-    // (check 1); left-anchored sums to 83 (check 7). Odd-length internal
-    // codes cannot tell the two apart, so only this case can.
     expect(checkDigit('400638133393')).toBe(1);
   });
 

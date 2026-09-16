@@ -75,7 +75,6 @@ describe('resolve', () => {
   it('404s an unknown valid-check eight-digit code — a learnable EAN-8', async () => {
     const { service } = makeService();
 
-    // 96385074 is a real EAN-8 shape with a valid check digit.
     await expect(service.resolve('96385074')).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -178,8 +177,8 @@ describe('learn', () => {
   it('names the holder even when the race is lost', async () => {
     const { service, repo } = makeService();
     repo.findOne
-      .mockResolvedValueOnce(null) // pre-check: free
-      .mockResolvedValueOnce({ variant: { sku: 'KOY01-M-QORA' } }); // after 23505
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ variant: { sku: 'KOY01-M-QORA' } });
     repo.save.mockRejectedValue(
       Object.assign(
         new QueryFailedError(

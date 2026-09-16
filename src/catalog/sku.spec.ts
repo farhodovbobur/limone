@@ -24,8 +24,6 @@ describe('shortCode', () => {
     expect(shortCode('Oq', 10)).toBe('OQ');
   });
 
-  // The reason it is per word: three characters of the whole name would make
-  // these two the same code, and the SKU would stop naming the colour.
   it('keeps two colours that share a first word apart', () => {
     expect(shortCode("To'q ko'k", 10)).toBe('TOQKOK');
     expect(shortCode("To'q kulrang", 10)).toBe('TOQKUL');

@@ -7,7 +7,6 @@ import { ReferenceService } from './reference.service';
 @Injectable()
 export class SizesService extends ReferenceService<Size> {
   constructor(@InjectRepository(Size) repo: Repository<Size>) {
-    // sortOrder first: "S, M, L, XL" is the whole reason the column exists.
     super(repo, 'Size', { sortOrder: 'ASC', name: 'ASC' });
   }
 }

@@ -31,8 +31,6 @@ describe('priceQuerySchema', () => {
   });
 
   it('refuses a mistyped filter instead of ignoring it', () => {
-    // `.strict()`: `?prodctId=41` silently listing every product is worse than
-    // a 400, because the answer looks right.
     expect(
       priceQuerySchema.safeParse({ date: '2026-08-20', prodctId: 41 }).success,
     ).toBe(false);

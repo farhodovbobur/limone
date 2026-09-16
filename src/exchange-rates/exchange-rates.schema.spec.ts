@@ -5,7 +5,6 @@ import {
 
 const valid = { date: '2026-08-17', rate: 12650 };
 
-/** The issue paths a failure touched — enough to prove *which* rule fired. */
 const issues = (result: { success: boolean; error?: { issues: unknown[] } }) =>
   (result.error?.issues ?? []) as { code: string; path: (string | number)[] }[];
 
@@ -15,8 +14,6 @@ describe('createExchangeRateSchema', () => {
   });
 
   it('refuses a client-declared source', () => {
-    // The whole point of the provenance column: a rate posted through the API
-    // is MANUAL. If a client could claim CBU, the flag would lie.
     const result = createExchangeRateSchema.safeParse({
       ...valid,
       source: 'CBU',
@@ -73,7 +70,6 @@ describe('updateExchangeRateSchema', () => {
   });
 
   it('refuses to move a rate to another date', () => {
-    // A rate on a different day is a different fact, so it is a new row.
     const result = updateExchangeRateSchema.safeParse({ date: '2026-08-18' });
 
     expect(result.success).toBe(false);

@@ -17,10 +17,8 @@ export function internalCode(variantId: number): string {
   return data + String(checkDigit(data));
 }
 
-/** Eight digits — the shape of our internal codes. */
 export const isInternalShape = (code: string): boolean => /^\d{8}$/.test(code);
 
-/** For any all-digit code whose last digit is its check digit. */
 export const hasValidCheckDigit = (code: string): boolean =>
   checkDigit(code.slice(0, -1)) === Number(code.at(-1));
 

@@ -1,13 +1,5 @@
-/** Longest each part may contribute, so the whole stays inside varchar(60). */
 const LIMITS = { product: 20, size: 6, color: 10 } as const;
 
-/**
- * Uppercase A–Z and digits only: apostrophes, spaces and hyphens go, and
- * diacritics are folded first so "Ko'k" and "Kök" both land on KOK.
- * Cyrillic never reaches this function — the DTOs reject it at the boundary,
- * because a Cyrillic character here would strip to nothing and silently drop
- * a whole token from the SKU.
- */
 export function slugify(value: string, max: number): string {
   return value
     .normalize('NFD')
@@ -27,7 +19,6 @@ export function shortCode(value: string, max: number): string {
 }
 
 export interface SkuParts {
-  /** `products.code` when set — otherwise the product's name is slugified. */
   productCode: string | null;
   productName: string;
   sizeName: string;

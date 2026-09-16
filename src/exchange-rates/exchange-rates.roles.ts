@@ -1,6 +1,5 @@
 import { RoleCode } from '../shared/enums/role.enum';
 
-/** Anyone who sees money in two currencies needs to read the rate. */
 export const RATE_READERS = [
   RoleCode.ADMIN,
   RoleCode.SUPERADMIN,

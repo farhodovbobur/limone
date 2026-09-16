@@ -18,7 +18,6 @@ export class WarehouseProductDocument {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  /** `ISS-2026-000123`. Generated from `document_counters`, never from MAX()+1. */
   @Column({ type: 'varchar', length: 30, unique: true })
   number!: string;
 

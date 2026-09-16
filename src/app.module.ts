@@ -26,11 +26,9 @@ import { UsersModule } from './users/users.module';
         password: config.get<string>('DB_PASSWORD'),
         database: config.get<string>('DB_DATABASE'),
         autoLoadEntities: true,
-        // Never true: migrations are the only way schema changes reach the DB.
         synchronize: false,
       }),
     }),
-    // Registers the cron runner once for the whole app (Laravel scheduler analog).
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     AuthModule,

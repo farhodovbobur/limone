@@ -23,7 +23,6 @@ export class User {
   @Column({ name: 'last_name', type: 'varchar', length: 100, nullable: true })
   lastName!: string | null;
 
-  // select: false — never loaded (or serialized) unless explicitly requested at login
   @Column({ name: 'password_hash', type: 'varchar', select: false })
   passwordHash!: string;
 

@@ -40,7 +40,6 @@ export class ProductPrice {
   @Column({ type: 'numeric', precision: 14, scale: 2 })
   price!: string;
 
-  /** Cache: `price − cost`. */
   @Column({
     name: 'markup_fixed',
     type: 'numeric',

@@ -18,7 +18,6 @@ import { JwtStrategy } from './strategies/jwt.strategy';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, RefreshTokenCleanupService],
-  // Exported so other modules (users) can revoke sessions via AuthService.
   exports: [AuthService],
 })
 export class AuthModule {}

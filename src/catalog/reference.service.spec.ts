@@ -39,7 +39,6 @@ const row = (over: Partial<ReferenceRow> = {}): ReferenceRow => ({
   ...over,
 });
 
-/** The driver error shape node-postgres produces for a unique violation. */
 const uniqueViolation = () =>
   new QueryFailedError(
     'INSERT',

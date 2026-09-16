@@ -5,9 +5,9 @@ describe('catalogFields — Latin-only names', () => {
     ['Qora', true],
     ["To'q ko'k", true],
     ['46', true],
-    ['Йщкф', false], // "qora" typed with the RU layout still active
+    ['Йщкф', false],
     ['Кўйлак', false],
-    ['Qora Чёрный', false], // one Cyrillic word poisons the whole name
+    ['Qora Чёрный', false],
   ])('colorName «%s» → %s', (value, ok) => {
     expect(catalogFields.colorName.safeParse(value).success).toBe(ok);
   });
@@ -28,7 +28,6 @@ describe('catalogFields — Latin-only names', () => {
 
   it('holds brand names to the same rule, though they never reach a SKU', () => {
     expect(catalogFields.brandName.safeParse('Adidas').success).toBe(true);
-    // "Adidas" typed with the RU layout still active
     expect(catalogFields.brandName.safeParse('Фвшвфы').success).toBe(false);
   });
 

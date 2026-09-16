@@ -10,7 +10,6 @@ import {
 } from './entities/warehouse-product-document.entity';
 import { WarehouseProductMovement } from './entities/warehouse-product-movement.entity';
 
-/** The namespace half of every advisory lock this subsystem takes. */
 const LOCK_NAMESPACE = 4242;
 
 const NUMBER_PREFIX: Record<DocumentType, string> = {

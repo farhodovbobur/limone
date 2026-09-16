@@ -15,7 +15,6 @@ export class RefreshTokenCleanupService {
     private readonly config: ConfigService,
   ) {}
 
-  // Business timezone (BUSINESS_PLAN 4.11) so "3 AM" means local night.
   @Cron(CronExpression.EVERY_DAY_AT_3AM, { timeZone: 'Asia/Tashkent' })
   async cleanup(): Promise<number> {
     const days = Number(
@@ -23,8 +22,6 @@ export class RefreshTokenCleanupService {
     );
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-    // Dead (revoked or expired) AND older than the retention window.
-    // Rows younger than the cutoff stay: reuse detection needs recent chains.
     const result = await this.refreshTokenRepo
       .createQueryBuilder()
       .delete()

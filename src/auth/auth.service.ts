@@ -103,7 +103,6 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    // New row + old-row revoke must land together, or two tokens stay alive.
     const { refreshToken, sid, sessionIdleMs } =
       await this.refreshTokenRepo.manager.transaction(async (em) => {
         const { token: newToken, row: newRow } = await this.issueRefreshToken(
@@ -142,8 +141,6 @@ export class AuthService {
 
     const passwordOk = await bcrypt.compare(currentPassword, user.passwordHash);
     if (!passwordOk) {
-      // 400, not 401 — the user IS authenticated; a 401 would trigger
-      // client-side forced logout for a simple typo.
       throw new BadRequestException('Current password is incorrect');
     }
 
@@ -168,7 +165,6 @@ export class AuthService {
     return this.toSafeUser(user);
   }
 
-  // Own profile only; username/role/isActive stay admin-managed (users CRUD).
   async updateProfile(userId: number, dto: UpdateProfileDto) {
     const patch: Partial<User> = {};
     if (dto.firstName !== undefined) patch.firstName = dto.firstName;
@@ -266,8 +262,6 @@ export class AuthService {
     meta: SessionMeta = {},
     em: EntityManager = this.refreshTokenRepo.manager,
   ): Promise<{ token: string; row: RefreshToken }> {
-    // jti makes every token unique — same-second signs with an identical
-    // payload would otherwise produce byte-identical JWTs (same sha256 row).
     const token = await this.jwt.signAsync(
       { sub: user.id, jti: randomUUID() },
       {
@@ -305,7 +299,6 @@ export class AuthService {
     }
   }
 
-  // Public: the users module calls this on deactivation and password reset.
   async revokeAllUserTokens(userId: number): Promise<void> {
     await this.refreshTokenRepo.update(
       { userId, revokedAt: IsNull() },

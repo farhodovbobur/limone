@@ -3,11 +3,6 @@ import { existsSync } from 'fs';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { SeederOptions } from 'typeorm-extension';
 
-// CLI entry point (migration:generate / run / revert). Works from BOTH sides:
-// - container: compose injects .env (dotenv is a no-op, it never overrides);
-//   DB_HOST=postgres resolves via Docker DNS.
-// - Mac/host: dotenv loads .env; "postgres" doesn't resolve here, so we swap
-//   to localhost (the published port). /.dockerenv exists only in containers.
 const inContainer = existsSync('/.dockerenv');
 
 if (!process.env.DB_PASSWORD) {

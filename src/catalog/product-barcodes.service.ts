@@ -12,7 +12,6 @@ import { ProductVariant } from './entities/product-variant.entity';
 import { ProductVariantsService } from './product-variants.service';
 import { isUniqueViolation } from '../shared/db-errors';
 
-/** Scanners add whitespace and Enter, and case must not matter. Nothing else. */
 export const normalizeCode = (raw: string): string => raw.trim().toUpperCase();
 
 const CODE_MAX_LENGTH = 32;
@@ -115,7 +114,6 @@ export class ProductBarcodesService {
     await this.repo.delete(id);
   }
 
-  /** "Code already linked to KOY01-M-QORA", or null when the code is free. */
   private async holderMessage(code: string): Promise<string | null> {
     const holder = await this.repo.findOne({
       where: { code },

@@ -15,10 +15,6 @@ export class Size {
   @Column({ type: 'varchar', length: 20, unique: true })
   name!: string;
 
-  /**
-   * Display names by locale, `uz` included. `name` above is the key; this is
-   * what a screen shows. See shared/i18n/locales.ts.
-   */
   @Column({ type: 'jsonb', default: {} })
   translations!: Translations;
 

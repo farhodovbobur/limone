@@ -102,8 +102,6 @@ export class UsersService {
       await this.userRepo.update(id, patch);
     }
 
-    // Deactivation kills every session: no refresh possible, the last access
-    // token dies on its own within ACCESS_TOKEN_TTL (<= 15m).
     if (dto.isActive === false) {
       await this.authService.revokeAllUserTokens(id);
     }

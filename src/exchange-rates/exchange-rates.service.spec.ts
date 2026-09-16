@@ -9,7 +9,6 @@ import { ExchangeRatesService } from './exchange-rates.service';
 
 type RepoMock = {
   find: jest.Mock;
-  // Typed so the call-argument assertion below needs no cast.
   findOne: jest.Mock<
     Promise<ExchangeRate | null>,
     [FindOneOptions<ExchangeRate>]
@@ -30,7 +29,6 @@ function makeService() {
     >(),
     findOneBy: jest.fn(),
     existsBy: jest.fn(),
-    // `create` is a pass-through in TypeORM; the test only cares what reaches it.
     create: jest.fn((row: Partial<ExchangeRate>) => row),
     save: jest.fn((row: Partial<ExchangeRate>) => row),
     update: jest.fn(),
@@ -99,8 +97,6 @@ describe('ExchangeRatesService', () => {
       const { service, repo } = makeService();
       repo.findOne.mockResolvedValue(null);
 
-      // The message is load-bearing: the UI shows it and the admin has to know
-      // which day to enter a rate for.
       await expect(service.findEffective('1999-01-01')).rejects.toThrow(
         /1999-01-01/,
       );

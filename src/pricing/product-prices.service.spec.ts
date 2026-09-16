@@ -16,8 +16,6 @@ type BuilderMock = {
 
 function makeService() {
   const saved: Partial<ProductPrice>[] = [];
-  // Declared before the repo that hands it out: every method returns the
-  // builder itself, the way the real fluent API does.
   const builder: BuilderMock = {
     distinctOn: jest.fn(() => builder),
     where: jest.fn(() => builder),
@@ -88,7 +86,6 @@ describe('create', () => {
 
     await service.create(input, 7);
 
-    // The price still stands; it just cannot be read in the other currency.
     expect(saved[0].rate).toBeNull();
     expect(saved[0].price).toBe('114000.00');
   });

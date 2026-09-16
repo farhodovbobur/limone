@@ -28,7 +28,6 @@ import { ProductBarcodesService } from './product-barcodes.service';
 export class ProductBarcodesController {
   constructor(private readonly service: ProductBarcodesService) {}
 
-  /** The codes shown on a variant card. */
   @Get()
   list(@Query('variantId', ParseIntPipe) variantId: number) {
     return this.service.list(variantId);

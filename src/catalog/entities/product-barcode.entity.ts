@@ -11,11 +11,8 @@ import { User } from '../../users/entities/user.entity';
 import { ProductVariant } from './product-variant.entity';
 
 export enum BarcodeType {
-  /** Born with the variant, printed on our own labels. Never client-supplied. */
   INTERNAL = 'INTERNAL',
-  /** A real GTIN — validated (13 digits, check digit) when entered. */
   EAN13 = 'EAN13',
-  /** Whatever a supplier printed; arbitrary, learned at goods-in. */
   SUPPLIER = 'SUPPLIER',
 }
 

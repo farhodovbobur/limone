@@ -10,7 +10,6 @@ import {
   Repository,
 } from 'typeorm';
 
-/** What the small lookup tables have in common. */
 export interface ReferenceRow {
   id: number;
   name: string;
