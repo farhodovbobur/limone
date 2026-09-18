@@ -34,10 +34,14 @@ src/
 ├── main.ts                          # bootstrap: /api prefix, global pipes, CORS
 ├── app.module.ts                    # root module — imports only, no logic
 │
-├── config/                          # env validation (Zod) + typeorm.config.ts
-│   ├── env.validation.ts            #   fail-fast at startup if env is missing
-│   └── typeorm.config.ts            #   buildDataSourceOptions() — single source
-│                                    #   for app.module AND database/data-source.ts
+├── config/                          # the only place that reads process.env
+│   ├── env.schema.ts                #   one Zod schema, parsed at boot; a bad
+│   │                                #   variable stops the server
+│   ├── app.config.ts                #   registerAs('app')  — port, timezone
+│   ├── auth.config.ts               #   registerAs('auth') — secrets, TTLs
+│   └── database.config.ts           #   databaseOptions() — the TypeORM CLI's
+│                                    #   options; app.module reads DB_* through
+│                                    #   ConfigService, as the Nest docs show
 │
 ├── shared/                          # cross-cutting ONLY (used by 2+ modules)
 │   ├── enums/                       #   Role, statuses (→ libs/shared in Nx later)
@@ -89,9 +93,19 @@ src/
    Only e2e tests live in the top-level `test/` folder.
 5. **Feature-specific guards/pipes stay in their feature** (e.g. `auth/guards/`);
    only matrix-wide ones (RolesGuard) live in `shared/guards/`.
-6. **`config/` owns env access.** Modules read configuration through
-   `ConfigService`; raw `process.env` is allowed only at boundaries that run
-   outside Nest (`database/data-source.ts`).
+6. **`config/` owns env access.** `config/env.schema.ts` is the only file in
+   the repository that reads `process.env`. It validates the whole environment
+   with Zod at boot, so a missing or malformed variable stops the server and
+   names every problem at once. Modules inject a namespaced, typed slice —
+   `@Inject(authConfig.KEY) auth: ConfigType<typeof authConfig>` — rather than
+   asking `ConfigService` for a string key, which makes a mistyped name a
+   compile error instead of a runtime `undefined`. One deliberate exception:
+   the TypeORM wiring in `app.module.ts` keeps the form the NestJS
+   documentation shows (owner decision 2026-09-18), and it is honest there
+   because `ConfigService` answers from the **validated** environment before it
+   reaches `process.env` — `config.get<number>('DB_PORT')` really is a number.
+   `database/data-source.ts` builds the CLI's options from `databaseOptions()`,
+   which also holds the container check that picks `localhost` outside Docker.
 7. **Naming:** `<name>.<kind>.ts` — `users.controller.ts`, `login.dto.ts`,
    `user.entity.ts`, `roles.guard.ts` (NestJS CLI convention).
 8. **Nx future:** this whole `src/` moves verbatim to `apps/api/src/`;
@@ -112,3 +126,4 @@ src/
 | Exception Handler | Exception Filter | central error format |
 | Eloquent Model | Entity + Repository | Data Mapper: data and operations separated |
 | ServiceProvider | Module + DI | DI is automatic via constructor injection |
+| `config/*.php` + `env()` | `config/*.config.ts` + `registerAs()` | same discipline — only these files read the environment. Nest adds what Laravel lacks: the variables are validated at boot, so a bad `.env` fails to start instead of surfacing on whichever request needs it |

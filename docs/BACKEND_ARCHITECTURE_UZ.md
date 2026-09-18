@@ -34,10 +34,14 @@ src/
 ├── main.ts                          # bootstrap: /api prefiksi, global pipe'lar, CORS
 ├── app.module.ts                    # ildiz modul — faqat importlar, mantiq yo'q
 │
-├── config/                          # env validatsiya (Zod) + typeorm.config.ts
-│   ├── env.validation.ts            #   env yetishmasa startda yiqiladi (fail-fast)
-│   └── typeorm.config.ts            #   buildDataSourceOptions() — app.module VA
-│                                    #   database/data-source.ts uchun yagona manba
+├── config/                          # process.env o'qiladigan yagona joy
+│   ├── env.schema.ts                #   bitta Zod sxemasi; buzuq o'zgaruvchi
+│   │                                #   bo'lsa server ko'tarilmaydi
+│   ├── app.config.ts                #   registerAs('app')  — port, timezone
+│   ├── auth.config.ts               #   registerAs('auth') — sirlar, TTL'lar
+│   └── database.config.ts           #   databaseOptions() — TypeORM CLI uchun;
+│                                    #   app.module DB_* ni ConfigService orqali
+│                                    #   o'qiydi, Nest hujjatidagidek
 │
 ├── shared/                          # FAQAT kesuvchi kod (2+ modul ishlatadigan)
 │   ├── enums/                       #   Role, statuslar (keyin Nx'da libs/shared ga)
@@ -88,9 +92,20 @@ src/
    Faqat e2e testlar yuqori darajadagi `test/` papkasida.
 5. **Feature'ga xos guard/pipe'lar o'z feature'ida qoladi** (masalan `auth/guards/`);
    faqat matritsa-darajasidagilar (RolesGuard) `shared/guards/`da.
-6. **Env'ga kirish — `config/`niki.** Modullar konfiguratsiyani `ConfigService`
-   orqali o'qiydi; xom `process.env` faqat Nest'dan tashqarida ishlaydigan
-   chegaralarда ruxsat etiladi (`database/data-source.ts`).
+6. **Env'ga kirish — `config/`niki.** `config/env.schema.ts` — repoda
+   `process.env` ni o'qiydigan yagona fayl. U butun muhitni ishga tushishda Zod
+   bilan tekshiradi: yo'q yoki buzuq o'zgaruvchi bo'lsa, server ko'tarilmaydi va
+   barcha muammolarni birdan aytadi. Modullar `ConfigService` dan satr kalit
+   so'ramaydi, balki tiplangan bo'lakni oladi —
+   `@Inject(authConfig.KEY) auth: ConfigType<typeof authConfig>` — shuning uchun
+   xato yozilgan nom ishga tushish vaqtidagi `undefined` emas, kompilyatsiya
+   xatosi bo'ladi. Bitta ataylab qilingan istisno: `app.module.ts` dagi TypeORM
+   ulanishi NestJS hujjatidagi shaklda qoldirildi (egasining qarori 2026-09-18).
+   U yerda bu rost, chunki `ConfigService` `process.env` ga yetib borishidan
+   oldin **tekshirilgan** muhitdan javob beradi — `config.get<number>('DB_PORT')`
+   haqiqatan son qaytaradi. `database/data-source.ts` esa CLI sozlamalarini
+   `databaseOptions()` dan quradi; Docker'dan tashqarida `localhost` ni
+   tanlaydigan tekshiruv ham o'sha yerda.
 7. **Nomlash:** `<nom>.<tur>.ts` — `users.controller.ts`, `login.dto.ts`,
    `user.entity.ts`, `roles.guard.ts` (NestJS CLI konventsiyasi).
 8. **Nx kelajagi:** butun `src/` o'z holicha `apps/api/src/`ga ko'chadi;
@@ -111,3 +126,4 @@ src/
 | Exception Handler | Exception Filter | markaziy xato formati |
 | Eloquent Model | Entity + Repository | Data Mapper: ma'lumot va amallar ajratilgan |
 | ServiceProvider | Module + DI | DI avtomatik: constructor orqali |
+| `config/*.php` + `env()` | `config/*.config.ts` + `registerAs()` | qoida bir xil — muhitni faqat shu fayllar o'qiydi. Nest Laravel'da yo'q narsani qo'shadi: o'zgaruvchilar ishga tushishda tekshiriladi, ya'ni buzuq `.env` kerakli so'rov kelganda emas, umuman ko'tarilmasdan bilinadi |
