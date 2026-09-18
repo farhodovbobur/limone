@@ -6,6 +6,9 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import appConfig from './config/app.config';
+import authConfig from './config/auth.config';
+import { parseEnv } from './config/env.schema';
 import { CatalogModule } from './catalog/catalog.module';
 import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { PricingModule } from './pricing/pricing.module';
@@ -15,7 +18,12 @@ import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      load: [appConfig, authConfig],
+      validate: parseEnv,
+    }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

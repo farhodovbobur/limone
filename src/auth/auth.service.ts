@@ -1,12 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtService, JwtSignOptions } from '@nestjs/jwt';
+import type { ConfigType } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomUUID } from 'crypto';
@@ -17,6 +18,7 @@ import {
   QueryFailedError,
   Repository,
 } from 'typeorm';
+import authConfig from '../config/auth.config';
 import { parseUserAgent } from '../shared/utils/user-agent.util';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
 import { User } from '../users/entities/user.entity';
@@ -44,7 +46,8 @@ export class AuthService {
     @InjectRepository(RefreshToken)
     private readonly refreshTokenRepo: Repository<RefreshToken>,
     private readonly jwt: JwtService,
-    private readonly config: ConfigService,
+    @Inject(authConfig.KEY)
+    private readonly auth: ConfigType<typeof authConfig>,
   ) {}
 
   async login(username: string, password: string, meta: SessionMeta = {}) {
@@ -245,16 +248,9 @@ export class AuthService {
       sid,
     };
     return this.jwt.signAsync(payload, {
-      secret: this.config.get<string>('JWT_ACCESS_SECRET'),
-      expiresIn: this.ttl('ACCESS_TOKEN_TTL', '15m'),
+      secret: this.auth.accessSecret,
+      expiresIn: this.auth.accessTtl,
     });
-  }
-
-  private ttl(key: string, fallback: string): JwtSignOptions['expiresIn'] {
-    return this.config.get<string>(
-      key,
-      fallback,
-    ) as JwtSignOptions['expiresIn'];
   }
 
   private async issueRefreshToken(
@@ -265,8 +261,8 @@ export class AuthService {
     const token = await this.jwt.signAsync(
       { sub: user.id, jti: randomUUID() },
       {
-        secret: this.config.get<string>('JWT_REFRESH_SECRET'),
-        expiresIn: this.ttl('REFRESH_TOKEN_TTL', '2h'),
+        secret: this.auth.refreshSecret,
+        expiresIn: this.auth.refreshTtl,
       },
     );
 
@@ -292,7 +288,7 @@ export class AuthService {
   private async verifyRefreshToken(token: string): Promise<void> {
     try {
       await this.jwt.verifyAsync(token, {
-        secret: this.config.get<string>('JWT_REFRESH_SECRET'),
+        secret: this.auth.refreshSecret,
       });
     } catch {
       throw new UnauthorizedException('Invalid refresh token');
