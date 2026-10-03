@@ -56,6 +56,19 @@ Fully containerized dev stack:
 - `.env` is git-ignored; `.env.example` is the committed template. JWT variables follow `docs/PHASE_0_FOUNDATION.md` §7.
 - The TS incremental cache lives at `dist/tsconfig.build.tsbuildinfo` (set via `tsBuildInfoFile`), so `deleteOutDir` clears it together with `dist/` — a stale root-level cache once caused "compiled but no dist" failures.
 
+## Before calling a change done
+
+```bash
+npm run check
+```
+
+One command for both projects, fastest first: API typecheck → lint → unit tests →
+ESLint rule tests → admin typecheck → admin lint → admin tests → API e2e (~20 s).
+Run it on the host — the admin's `node_modules` lives only there and in the admin
+container — with Docker up, because the e2e suite talks to the real database.
+It exists because the admin imports API files through `@contract`: an API change
+can break the admin's typecheck while every API check stays green.
+
 ## Next step
 
 Approve `docs/PHASE_1_MATERIAL_WAREHOUSE.md`, scaffold the Nx workspace, then build Phase 0 + Phase 1 as the first usable slice (see BUSINESS_PLAN §13).
