@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { rethrowAsConflict } from '../shared/db-errors';
 import { ProductVariant } from '../catalog/entities/product-variant.entity';
+import { OWNED_BY_SALES } from './document-type.enum';
 import { WarehouseProductBalance } from './entities/warehouse-product-balance.entity';
 import {
   DocumentType,
@@ -164,6 +165,11 @@ export class WarehouseProductService {
     if (document.type === DocumentType.REVERSAL) {
       throw new ConflictException('A reversal cannot itself be reversed');
     }
+    if (OWNED_BY_SALES.has(document.type)) {
+      throw new ConflictException(
+        `${document.number} moved stock for a sale — undo it with a return, not from the warehouse`,
+      );
+    }
     if (await this.documents.existsBy({ reversesDocumentId: document.id })) {
       throw new ConflictException(
         `Document ${document.number} has already been reversed`,
@@ -222,6 +228,11 @@ export class WarehouseProductService {
     if (movement.document.type === DocumentType.REVERSAL) {
       throw new ConflictException(
         'A reversal line cannot be corrected — it is already a cancellation',
+      );
+    }
+    if (OWNED_BY_SALES.has(movement.document.type)) {
+      throw new ConflictException(
+        `${movement.document.number} moved stock for a sale — undo it with a return, not from the warehouse`,
       );
     }
     if (

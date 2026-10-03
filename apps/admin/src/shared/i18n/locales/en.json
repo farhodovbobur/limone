@@ -324,6 +324,8 @@
     "docType": {
       "OPENING": "Opening",
       "ISSUE": "Issue",
+      "SALE": "Sale",
+      "RETURN": "Return",
       "ADJUSTMENT": "Adjustment",
       "REVERSAL": "Reversal"
     },

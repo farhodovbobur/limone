@@ -15,6 +15,8 @@ const LOCK_NAMESPACE = 4242;
 const NUMBER_PREFIX: Record<DocumentType, string> = {
   [DocumentType.OPENING]: 'OPN',
   [DocumentType.ISSUE]: 'ISS',
+  [DocumentType.SALE]: 'SAL',
+  [DocumentType.RETURN]: 'RET',
   [DocumentType.ADJUSTMENT]: 'ADJ',
   [DocumentType.REVERSAL]: 'REV',
 };

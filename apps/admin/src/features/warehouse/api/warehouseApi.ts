@@ -1,8 +1,11 @@
-import { DocumentType } from '@contract/warehouse/document-type.enum';
+import {
+  DocumentType,
+  OWNED_BY_SALES,
+} from '@contract/warehouse/document-type.enum';
 import { api } from '../../../shared/api/axios';
 import type { ProductVariant } from '../../catalog/api/productsApi';
 
-export { DocumentType };
+export { DocumentType, OWNED_BY_SALES };
 
 export interface WarehouseDocument {
   id: number;

@@ -22,7 +22,12 @@ import { useVariantLabel } from '../../../shared/i18n/useVariantLabel';
 import { Icons } from '../../../shared/icons';
 import { useAuthStore } from '../../auth/store/authStore';
 import { variantsApi } from '../../catalog/api/productsApi';
-import { DocumentType, movementsApi, type Movement } from '../api/warehouseApi';
+import {
+  DocumentType,
+  movementsApi,
+  OWNED_BY_SALES,
+  type Movement,
+} from '../api/warehouseApi';
 import { CorrectionModal } from '../components/CorrectionModal';
 import { qk } from '../../../shared/api/queryKeys';
 
@@ -34,9 +39,14 @@ const ACTION_BUTTON =
 const BADGE: Record<DocumentType, 'role' | 'success' | 'neutral'> = {
   [DocumentType.OPENING]: 'success',
   [DocumentType.ISSUE]: 'neutral',
+  [DocumentType.SALE]: 'neutral',
+  [DocumentType.RETURN]: 'success',
   [DocumentType.ADJUSTMENT]: 'role',
   [DocumentType.REVERSAL]: 'neutral',
 };
+
+const correctable = (type: DocumentType): boolean =>
+  type !== DocumentType.REVERSAL && !OWNED_BY_SALES.has(type);
 
 export function MovementsPage() {
   const { t } = useTranslation();
@@ -138,7 +148,7 @@ export function MovementsPage() {
       card: 'actions',
       render: (_, row) => (
         <div className="flex items-center justify-end">
-          {mayWrite && row.document.type !== DocumentType.REVERSAL && (
+          {mayWrite && correctable(row.document.type) && (
             <button
               type="button"
               data-action="correct"

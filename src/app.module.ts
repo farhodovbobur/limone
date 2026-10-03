@@ -13,6 +13,7 @@ import { CashModule } from './cash/cash.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { PricingModule } from './pricing/pricing.module';
+import { SalesModule } from './sales/sales.module';
 import { WarehouseModule } from './warehouse/warehouse.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -46,6 +47,7 @@ import { UsersModule } from './users/users.module';
     CashModule,
     ExchangeRatesModule,
     PricingModule,
+    SalesModule,
     WarehouseModule,
   ],
   controllers: [AppController],
