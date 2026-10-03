@@ -130,21 +130,43 @@ O'lchov birliklari, valyuta kurslari, xom-ashyo katalogi, yetkazib beruvchilar, 
 Kiyim modellari, variantlar (o'lcham/rang = SKU), tayyor kiyim **KIRIM/CHIQIM/qoldiq** — **sifat darajalari (A/brak)** bilan, tayyor kiyim inventarizatsiyasi. Tayyor kiyim ishlab chiqarishdan (Faza 3) yoki to'g'ridan xariddan kirishi mumkin.
 *Natija:* to'liq kiyim ombori nazorati; sotuvga poydevor.
 
-### Faza 3 — Norma (BOM) + Ishlab chiqarish
+### Faza 3 — Norma (BOM) + Ishlab chiqarish  ← **ixtiyoriy modul** (egasining qarori 2026-09-19)
 Model bo'yicha norma, ishlab chiqarish topshiriqlari (work order), sexga vazifa biriktirish, status pipeline (yangi → bichish → tikish → tayyor → qabul qilindi), norma bo'yicha material rasxodi (reja vs fakt), yakunda **A / brak** ga bo'lish → kiyim omboriga kirim.
 *Natija:* tizimning yuragi — ishlab chiqarish nazorati va aniq material sarfi.
+
+> **Faza 3 — ixtiyoriy modul** (egasining qarori 2026-09-19). Bu tizim faqat
+> tayyor kiyim sotadigan do'konga ham o'rnatilishi kerak: sex yo'q, tikuv yo'q,
+> lekin katalog, ombor, sotuv va kassa hech qanday cheklovsiz ishlaydi. Shuning
+> uchun yadro ishlab chiqarishga qaramaydi — `orders` da `production_order_id`
+> yo'q, yadrodagi buyurtma statusi `FULFILLED` da tugaydi, `SalesModule` hech
+> qachon `ProductionModule` ni import qilmaydi, `customer_measurements` esa
+> sotuv bilan emas, Faza 3 bilan keladi. Ikkisi uchrashishi kerak bo'lsa, yadro
+> hodisa chiqaradi, modul uni tinglaydi; modul yo'q bo'lsa, hech kim tinglamaydi
+> va hech narsa buzilmaydi. Loyiha: `docs/PHASE_5_SALES_CASH_UZ.md` §2.
 
 ### Faza 4 — Ish haqi
 Ish haqi stavkalari, tugagan ishlab chiqarishdan avtomat hisob (avval kiyimga tekis; keyin operatsiya bo'yicha), har bir ishchi uchun davr bo'yicha hisob-kitob.
 *Natija:* mehnat xarajati ko'rinishi + ishchiga to'lov.
 
-### Faza 5 — Sotuv / Buyurtma (2 tur) + Bildirishnomalar
-Tayyor kiyim buyurtmalari (ombordan) va individual buyurtmalar (→ sexga vazifa + srok), tasdiqlash oqimi, **`Payment` daftari** (bo'lib to'lash, mijoz qarzdorligi), bildirishnomalar **Telegram bot + panel ichida** (yangi buyurtma → admin/sotuvchi; kam qoldiq → omborchi). Mijozlar va (individual uchun) o'lchovlar. *Shu faza dizaynida hal qilinadigan ochiq savol: tezkor sotuv (POS) oqimi — §12.*
-*Natija:* asl sotuv biznes oqimi.
+### Faza 5 — Sotuv + Kassa  ← **uchinchi bo'lib quriladi** (egasining qarori 2026-09-19)
+Ombordan tayyor kiyim sotuvi, mijozlar va **kassa daftari**: bir nechta hisob (naqd UZS, naqd USD, karta/bank), kategoriyalar bo'yicha kirim-chiqim, hisoblar orasida o'tkazma, kunlik hisobot va qayta tiklanadigan qoldiq. Batafsil loyiha: `docs/PHASE_5_SALES_CASH_UZ.md`.
+*Natija:* pul ko'rinadigan birinchi faza — tushum va kassa qoldig'i, bugun ikkalasi ham tizimda yo'q.
+
+> **Tartib yana o'zgardi, 2026-09-19.** Sotuv Faza 1 va 3 dan oldin quriladi,
+> chunki u ularning mahsulotiga muhtoj emas: katalog, narxlar, ombor daftari va
+> valyuta kursi allaqachon bor. Dastlabki qamrovdan to'rt narsa chiqadi, hammasi
+> egasining qarori bilan: **individual buyurtma va o'lchovlar** ishlab chiqarish
+> moduli bilan Faza 3 ga ko'chadi; **qarz va bo'lib to'lash** olib tashlanadi
+> (sotuv to'liq to'lanadi, qarz keyin alohida rejalashtirilib qo'shiladi);
+> **fiskal chek / ОФД** talab qilinmaydi; **kassir smenasi** qurilmaydi.
+> Bildirishnomalar individual buyurtmalar bilan birga kechiktiriladi — do'kondagi
+> sotuvda xabar beradigan odam yo'q.
 
 ### Faza 6 — E-commerce do'koni
 Mijoz uchun do'kon (alohida ilova, ehtimol Next.js): katalogni ko'rish, savat, buyurtma berish. Onlayn buyurtma `kanal = ONLINE` sifatida Faza 5 buyurtma oqimiga tushadi → bildirishnoma → admin tasdiqlaydi (admin buyurtmalari bilan bir xil yo'l).
 *Natija:* onlayn sotuv kanali.
+
+> **Saytga kirish muhrlandi** (egasining qarori 2026-09-29): alohida `customer_accounts` jadvali, `customers` ga 1:1, o'z JWT siri bilan imzolanadi — xaridor tokeni xodim endpointiga hech qachon yetib bormaydi; akkaunt do'kondagi mavjud mijozga faqat SMS bilan tasdiqlangan telefon orqali bog'lanadi. Tafsilotlar va uchta o'zgarmas qoida: `docs/PHASE_5_SALES_CASH_UZ.md` S8–S9.
 
 > **Statistika — faza emas.** U byprodukt: har bir modul daftar va buyurtmalar ustidan query sifatida qurilgan kichik panellar bilan keladi — UZS yoki USD'da (switcher, §4.7).
 
@@ -179,7 +201,7 @@ Quyidagi pul tipidagi maydonlar §4.7 dagi **Money pattern**dan foydalanadi (val
 
 **Faza 5:** `Customer`, `CustomerMeasurement`, `Order` (turi: READY_MADE | CUSTOM, kanal: ADMIN | ONLINE, status, jami — Money, srok?), `OrderItem`, **`Payment`** (buyurtma, sana, Money, usul), `Notification`
 
-**Faza 6:** mijoz auth + do'kon (Faza 5 `Order` ni qayta ishlatadi)
+**Faza 6:** `CustomerAccount` (`Customer` ga 1:1, o'z JWT siri — S9) + do'kon (Faza 5 `Order` ni qayta ishlatadi)
 
 ### Buyurtma hayot tsikli
 
@@ -287,8 +309,8 @@ Bitta qoida ("username ≥ 3 belgi") aynan bitta joyda mavjud; FE/BE drift konst
 
 | # | Savol | Qachon hal qilinadi |
 |---|-------|---------------------|
-| 1 | **Tezkor sotuv (POS) oqimi** — bir qadamda "hozir sotish" kerak bo'lgan jismoniy do'kon bormi (buyurtma to'g'ridan-to'g'ri FULFILLED, kanal SHOP)? | Faza 5 batafsil dizayni |
-| 2 | **Deploy nishoni** — VPS yoki cloud, hosting joyi, TLS, domen | Faza 1 oxiri (birinchi real ma'lumotdan oldin) |
+| 1 | ~~**Tezkor sotuv (POS) oqimi**~~ — **2026-09-19 da javob berildi: ha.** Sotuv ekrani buyurtmani, ombor harakatini va pulni bitta tranzaksiyada yozadi, buyurtma o'sha zahoti FULFILLED bo'ladi, `channel = SHOP`. Fiskal chek talab qilinmaydi, ya'ni ОФД integratsiyasi qamrovda yo'q | ~~Faza 5 batafsil dizayni~~ hal qilindi |
+| 2 | **Deploy nishoni** — VPS yoki cloud, hosting joyi, TLS, domen. **2026-09-19 da oldinga surildi:** bu Faza 1 ga bog'langan edi, chunki birinchi haqiqiy ma'lumot o'sha yerda paydo bo'lishi kerak edi; sotuv uchinchi bo'lib qurilgach, pul ma'lumoti matodan oldin keladi. Avtomatik zaxira nusxa ham shu qarorning bir qismi, keyinga qoldiriladigan tozalash ishi emas | Sotuv ekrani haqiqiy mijozlarda ishlatilishidan oldin |
 | 3 | **Yetkazib beruvchiga qarz (kreditorka)** — nasiya xarid daftari; xarid hujjatidagi totalAmount/paidAmount orqali eshik ochiq (§4.4) | Faza 5+ yoki hech qachon |
 | 4 | **TypeScript 6 ga o'tish** — typescript-eslint qo'llab-quvvatlashiga bog'liq | Lint ekotizimi ruxsat berganda |
 | 5 | **Rol-yaratish UI + permissions modeli** — roles jadvali seed bilan keladi (tizim rollari qat'iy); UI'dan rol yaratish avval bazada saqlanadigan ruxsatlarni talab qiladi (PHASE_0 §13) | Dinamik rollar chindan so'ralganda |

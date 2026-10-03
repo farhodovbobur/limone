@@ -131,21 +131,42 @@ Garment products, variants (size/color = SKU), **price list** (one selling price
 
 > **Order changed 2026-08-08.** Phase 2 is implemented before Phase 1: the workshop needs its garments counted and priced before its fabric is tracked. Only `ExchangeRate` is pulled forward from Phase 1 — the Money pattern needs it. Two consequences, accepted: the ledger pattern is now *invented* in Phase 2 and copied by Phase 1 later, and finished-goods cost is entered by hand until production (Phase 3) can compute it. Every ledger row records `costSource` (`MANUAL` | `PURCHASE` | `PRODUCTION`) so the two never mix silently.
 
-### Phase 3 — BOM (norma) + Production
+### Phase 3 — BOM (norma) + Production  ← **optional add-on** (owner decision 2026-09-19)
 Per-model norma, production orders (work orders), task assignment to the workshop, status pipeline (new → cutting → sewing → done → received), material consumption by norma (planned vs actual), completion split into **A / brak** → finished-goods IN.
 *Deliverable:* the heart of the system — production tracking and accurate material consumption.
+
+> **Phase 3 is an optional module** (owner decision 2026-09-19). This system must
+> be installable in a shop that only resells finished clothing: no workshop, no
+> tailoring, and still the full use of catalog, warehouse, sales and cash. So the
+> core never points at production — `orders` carries no `production_order_id`, the
+> core order status stops at `FULFILLED`, `SalesModule` never imports
+> `ProductionModule`, and `customer_measurements` ships with Phase 3 rather than
+> with sales. Where the two must meet, the core emits an event and the add-on
+> listens; with the add-on absent nobody listens and nothing breaks. Design:
+> `docs/PHASE_5_SALES_CASH.md` §2.
 
 ### Phase 4 — Wages
 Wage rates, automatic calculation from completed production (flat per garment first; per-operation later), payroll per worker per period.
 *Deliverable:* labor cost visibility + worker payment.
 
-### Phase 5 — Sales / Orders (both types) + Notifications
-Ready-made orders (from stock) and custom orders (→ workshop task + deadline), confirmation flow, **`Payment` ledger** (partial payments, customer debt), notifications via **Telegram bot + in-app** (new orders → admin/sales; low stock → warehouse keeper). Customers and (for custom) measurements. *Open question to resolve in this phase's design: quick-sale (POS) flow — see §12.*
-*Deliverable:* the actual sales business flow.
+### Phase 5 — Sales + Cash  ← **built third** (owner decision 2026-09-19)
+Ready-made sales out of stock, customers, and a **cash ledger**: several accounts (cash UZS, cash USD, card/bank), money in and out by category, transfers, the daily report and a rebuildable balance. Detailed design: `docs/PHASE_5_SALES_CASH.md`.
+*Deliverable:* the first phase that shows money — revenue and the till, neither of which the workshop can see today.
+
+> **Order changed again 2026-09-19.** Sales is built before Phases 1 and 3
+> because it needs nothing they produce: catalog, prices, the stock ledger and
+> the exchange rate all exist. Four things the original scope loses, all by
+> owner decision: **custom orders and measurements** move to Phase 3 with the
+> production module; **debt and partial payment** are dropped (a sale is paid in
+> full, and credit arrives later as its own planned change); **fiscal receipts /
+> OFD** are not required; **cashier shifts** are not built. Notifications are
+> deferred with custom orders — a walk-in sale has nobody to notify.
 
 ### Phase 6 — E-commerce storefront
 Customer-facing store (separate app, likely Next.js): browse catalog, cart, place an order. Online orders land as `channel = ONLINE` into the Phase 5 order flow → notification → admin confirms (same path as admin orders).
 *Deliverable:* online sales channel.
+
+> **Storefront sign-in is sealed** (owner decision 2026-09-29): a separate `customer_accounts` table, 1:1 with `customers`, signed with its own JWT secret so a customer token can never reach a staff endpoint; an account claims an existing shop customer only after an SMS-verified phone. Details and the three non-negotiable rules: `docs/PHASE_5_SALES_CASH.md` S8–S9.
 
 > **Statistics is not a phase.** It is a byproduct: each module ships with small dashboards built as queries over the ledgers and orders — in UZS or USD (switcher, §4.7).
 
@@ -180,7 +201,7 @@ Money-typed fields below use the **Money pattern** of §4.7 (currency, amount, r
 
 **Phase 5:** `Customer`, `CustomerMeasurement`, `Order` (type: READY_MADE | CUSTOM, channel: ADMIN | ONLINE, status, total as Money, deadline?), `OrderItem`, **`Payment`** (order, date, Money, method), `Notification`
 
-**Phase 6:** customer auth + storefront (reuses Phase 5 `Order`)
+**Phase 6:** `CustomerAccount` (1:1 `Customer`, own JWT secret — S9) + storefront (reuses Phase 5 `Order`)
 
 ### Order lifecycle
 
@@ -288,8 +309,8 @@ One rule ("username ≥ 3 chars") exists in exactly one place; FE/BE drift is im
 
 | # | Question | Decide when |
 |---|----------|-------------|
-| 1 | **Quick-sale (POS) flow** — is there a physical shop needing one-step "sell now" (order created directly as FULFILLED, channel SHOP)? | Phase 5 detailed design |
-| 2 | **Deploy target** — VPS vs cloud, hosting location, TLS, domain | End of Phase 1 (before first real data) |
+| 1 | ~~**Quick-sale (POS) flow**~~ — **answered 2026-09-19: yes.** The sell screen writes the order, the stock movement and the money in one transaction and the order is FULFILLED on the spot, `channel = SHOP`. No fiscal receipt is required, so no OFD integration is in scope | ~~Phase 5 detailed design~~ done |
+| 2 | **Deploy target** — VPS vs cloud, hosting location, TLS, domain. **Moved up 2026-09-19:** it was tied to Phase 1 because that was where real data would first arrive; with sales built third, money data arrives before any fabric does. Automated backups are part of this, not a later tidy-up | Before the sell screen is used on real customers |
 | 3 | **Supplier debt (payables)** — credit purchases ledger; door kept open via totalAmount/paidAmount on receipts (§4.4) | Phase 5+ or never |
 | 4 | **TypeScript 6 upgrade** — blocked on typescript-eslint support | When lint ecosystem allows |
 | 5 | **Role-creation UI + permissions model** — roles table ships seeded (system roles fixed); creating roles via UI needs DB-stored permissions first (PHASE_0 §13) | When dynamic roles are actually requested |
