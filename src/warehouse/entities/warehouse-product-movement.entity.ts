@@ -43,7 +43,10 @@ export class WarehouseProductMovement {
   correctsMovementId!: number | null;
 
   @ManyToOne(() => WarehouseProductMovement, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'corrects_movement_id' })
+  @JoinColumn({
+    name: 'corrects_movement_id',
+    foreignKeyConstraintName: 'FK_movement_corrects_movement',
+  })
   corrects!: WarehouseProductMovement | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

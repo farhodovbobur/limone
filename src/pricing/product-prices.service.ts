@@ -90,15 +90,27 @@ export class ProductPricesService {
     return this.repo.save(this.buildRow(dto, rate, createdBy));
   }
 
-  async rateOn(date: string): Promise<string | null> {
-    try {
-      return (await this.rates.findEffective(date)).rate;
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        return null;
-      }
-      throw error;
+  async effectiveFor(
+    variantIds: number[],
+    asOf: string,
+  ): Promise<Map<number, ProductPrice>> {
+    if (variantIds.length === 0) {
+      return new Map();
     }
+    const rows = await this.repo
+      .createQueryBuilder('p')
+      .distinctOn(['p.variantId'])
+      .where('p.date <= :asOf', { asOf })
+      .andWhere('p.variant_id IN (:...ids)', { ids: variantIds })
+      .orderBy('p.variantId', 'ASC')
+      .addOrderBy('p.date', 'DESC')
+      .addOrderBy('p.id', 'DESC')
+      .getMany();
+    return new Map(rows.map((row) => [row.variantId, row]));
+  }
+
+  async rateOn(date: string): Promise<string | null> {
+    return (await this.rates.findEffectiveOrNull(date))?.rate ?? null;
   }
 
   private currentPrices(

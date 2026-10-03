@@ -46,6 +46,17 @@ export class ExchangeRatesService {
     return row;
   }
 
+  async findEffectiveOrNull(date: string): Promise<ExchangeRate | null> {
+    try {
+      return await this.findEffective(date);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   async create(
     dto: { date: string; rate: number },
     source: RateSource = RateSource.MANUAL,

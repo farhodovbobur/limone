@@ -37,7 +37,7 @@ function makeService() {
     existsBy: jest.fn().mockResolvedValue(true),
   };
   const rates = {
-    findEffective: jest.fn().mockResolvedValue({ rate: '12650.00' }),
+    findEffectiveOrNull: jest.fn().mockResolvedValue({ rate: '12650.00' }),
   };
 
   const service = new ProductPricesService(
@@ -62,7 +62,7 @@ describe('create', () => {
 
     await service.create(input, 7);
 
-    expect(rates.findEffective).toHaveBeenCalledWith('2026-08-20');
+    expect(rates.findEffectiveOrNull).toHaveBeenCalledWith('2026-08-20');
     expect(saved[0].rate).toBe('12650.00');
   });
 
@@ -82,7 +82,7 @@ describe('create', () => {
 
   it('records the price without a rate when none has been entered yet', async () => {
     const { service, rates, saved } = makeService();
-    rates.findEffective.mockRejectedValue(new NotFoundException());
+    rates.findEffectiveOrNull.mockResolvedValue(null);
 
     await service.create(input, 7);
 
@@ -105,7 +105,7 @@ describe('create', () => {
     await expect(service.create(input, 7)).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(rates.findEffective).not.toHaveBeenCalled();
+    expect(rates.findEffectiveOrNull).not.toHaveBeenCalled();
   });
 });
 

@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { isUniqueViolation } from '../shared/db-errors';
-import { nextDocumentNumber } from './document-number';
+import { nextDocumentNumber } from '../shared/document-number';
 import { WarehouseProductBalance } from './entities/warehouse-product-balance.entity';
 import {
   DocumentType,
