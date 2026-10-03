@@ -9,6 +9,7 @@ import { AppService } from './app.service';
 import appConfig from './config/app.config';
 import authConfig from './config/auth.config';
 import { parseEnv } from './config/env.schema';
+import { CashModule } from './cash/cash.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { PricingModule } from './pricing/pricing.module';
@@ -42,6 +43,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     UsersModule,
     CatalogModule,
+    CashModule,
     ExchangeRatesModule,
     PricingModule,
     WarehouseModule,
