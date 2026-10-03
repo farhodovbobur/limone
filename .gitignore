@@ -4,6 +4,7 @@
 /build
 apps/*/dist
 apps/*/node_modules
+__pycache__/
 
 # Logs
 logs
