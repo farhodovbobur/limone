@@ -1,23 +1,11 @@
-import { ExecutionContext, INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
-import { ZodValidationPipe } from 'nestjs-zod';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { actor, seedBotUser, startApp } from './support/app';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module';
-import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../src/shared/guards/roles.guard';
 import { internalCode } from '../src/catalog/barcode';
 
-const auth = { userId: 0, role: 'superadmin' };
-const allow = {
-  canActivate: (ctx: ExecutionContext) => {
-    const req = ctx.switchToHttp().getRequest<{ user?: unknown }>();
-    req.user = { sub: auth.userId, role: auth.role };
-    return true;
-  },
-};
-
+const auth = actor();
 type IdRow = { id: number };
 type ProductBody = IdRow & {
   name: string;
@@ -48,30 +36,9 @@ describe('Catalog (e2e)', () => {
   let productId: number;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideGuard(JwtAuthGuard)
-      .useValue(allow)
-      .overrideGuard(RolesGuard)
-      .useValue(allow)
-      .compile();
+    ({ app, http } = await startApp(auth));
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(new ZodValidationPipe());
-    await app.init();
-    await app.listen(0);
-    http = app.getHttpServer();
-
-    const users: { id: number }[] = await app.get(DataSource).query(
-      `INSERT INTO users (username, first_name, password_hash, role_id, is_active)
-         VALUES ('e2e-bot', 'E2E', 'not-a-login',
-                 (SELECT id FROM roles WHERE name = 'superadmin'), false)
-         ON CONFLICT (username) DO UPDATE SET first_name = EXCLUDED.first_name
-         RETURNING id`,
-    );
-    auth.userId = users[0].id;
+    auth.sub = await seedBotUser(app, 'e2e-bot', 'E2E');
 
     await clean();
 
@@ -384,9 +351,9 @@ describe('Catalog (e2e)', () => {
           .expect(200),
       ]);
 
-      const row = (listed.body as (ProductBody & { variantCount: number })[]).find(
-        (p) => p.id === productId,
-      );
+      const row = (
+        listed.body as (ProductBody & { variantCount: number })[]
+      ).find((p) => p.id === productId);
       expect(row?.variantCount).toBe((variants.body as unknown[]).length);
       expect(row?.variantCount).toBeGreaterThan(0);
     });
@@ -640,7 +607,7 @@ describe('Catalog (e2e)', () => {
         app.get(DataSource).query(
           `INSERT INTO product_barcodes (variant_id, code, type, created_by)
             VALUES ($1, '99999995', 'INTERNAL', $2)`,
-          [variant.id, auth.userId],
+          [variant.id, auth.sub],
         ),
       ).rejects.toThrow(/UQ_barcode_internal_per_variant/);
     });
@@ -709,31 +676,28 @@ describe('Catalog (e2e)', () => {
     });
 
     it('two groups naming the same colour never collide on a SKU', async () => {
-      const res = await post<ProvisionBody>(
-        '/api/products/variants',
-        {
-          product: { name: 'E2E Twogroups' },
-          groups: [
-            { colorId: oq, sizeIds: [sizeS] },
-            { colorId: oq, color2Id: kok, sizeIds: [sizeS] },
-          ],
-        },
-      );
+      const res = await post<ProvisionBody>('/api/products/variants', {
+        product: { name: 'E2E Twogroups' },
+        groups: [
+          { colorId: oq, sizeIds: [sizeS] },
+          { colorId: oq, color2Id: kok, sizeIds: [sizeS] },
+        ],
+      });
 
       expect(res.variants).toHaveLength(2);
       expect(new Set(res.variants.map((v) => v.sku)).size).toBe(2);
     });
 
     it('leaves nothing behind when a write inside the transaction fails', async () => {
-      const real = auth.userId;
-      auth.userId = 2_000_000_000;
+      const real = auth.sub;
+      auth.sub = 2_000_000_000;
       try {
         await request(http)
           .post('/api/products/variants')
           .send(body('E2E Rollback'))
           .expect(500);
       } finally {
-        auth.userId = real;
+        auth.sub = real;
       }
 
       const rows: IdRow[] = await app

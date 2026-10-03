@@ -1,21 +1,10 @@
-import { ExecutionContext, INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
-import { ZodValidationPipe } from 'nestjs-zod';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { actor, seedBotUser, startApp } from './support/app';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module';
-import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 
-const auth = { userId: 0, role: 'superadmin' };
-const allowJwt = {
-  canActivate: (ctx: ExecutionContext) => {
-    const req = ctx.switchToHttp().getRequest<{ user?: unknown }>();
-    req.user = { sub: auth.userId, username: 'e2e-wh-bot', role: auth.role };
-    return true;
-  },
-};
-
+const auth = actor();
 const RATE_DAY = '2021-03-01';
 const OPEN_DAY = '2021-03-05';
 const LATER_DAY = '2021-06-10';
@@ -45,28 +34,9 @@ describe('Warehouse (e2e)', () => {
   let issueDocId: number;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideGuard(JwtAuthGuard)
-      .useValue(allowJwt)
-      .compile();
+    ({ app, http } = await startApp(auth, { realRoles: true }));
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(new ZodValidationPipe());
-    await app.init();
-    await app.listen(0);
-    http = app.getHttpServer();
-
-    const users: { id: number }[] = await app.get(DataSource).query(
-      `INSERT INTO users (username, first_name, password_hash, role_id, is_active)
-         VALUES ('e2e-wh-bot', 'E2W', 'not-a-login',
-                 (SELECT id FROM roles WHERE name = 'superadmin'), false)
-         ON CONFLICT (username) DO UPDATE SET first_name = EXCLUDED.first_name
-         RETURNING id`,
-    );
-    auth.userId = users[0].id;
+    auth.sub = await seedBotUser(app, 'e2e-wh-bot', 'E2W');
     auth.role = 'superadmin';
 
     await clean();

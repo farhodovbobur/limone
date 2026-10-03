@@ -1,43 +1,25 @@
 import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
-import { ZodValidationPipe } from 'nestjs-zod';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { actor, startApp } from './support/app';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module';
-import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../src/shared/guards/roles.guard';
 
 const DATE = '2099-12-30';
 const LATER = '2099-12-31';
-const allow = { canActivate: () => true };
-
 type RateBody = { id: number; date: string; rate: string; source: string };
 type ErrorBody = { message: string };
 
 const rate = (res: request.Response) => res.body as RateBody;
 const rates = (res: request.Response) => res.body as RateBody[];
 
+const auth = actor();
+
 describe('ExchangeRates (e2e)', () => {
   let app: INestApplication<App>;
   let http: App;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideGuard(JwtAuthGuard)
-      .useValue(allow)
-      .overrideGuard(RolesGuard)
-      .useValue(allow)
-      .compile();
-
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(new ZodValidationPipe());
-    await app.init();
-    await app.listen(0);
-    http = app.getHttpServer();
+    ({ app, http } = await startApp(auth));
 
     await clean();
   });
